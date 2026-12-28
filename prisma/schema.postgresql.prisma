@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("CUSTOMER")
+  phone        String?
+  createdAt    DateTime @default(now())
+  orders       Order[]
+}
+
+model Product {
+  id                String      @id @default(cuid())
+  slug              String      @unique
+  name              String
+  subtitle          String?
+  category          String
+  subCategory       String?
+  size              String
+  variantsJson      String?
+  price             Int
+  mrp               Int
+  rating            Float       @default(4.8)
+  reviewCount       Int         @default(120)
+  stock             Int         @default(50)
+  isBestSeller      Boolean     @default(false)
+  isCombo           Boolean     @default(false)
+  isArchived        Boolean     @default(false)
+  image             String
+  hoverImage        String?
+  description       String
+  claimsJson        String
+  skinHairTypesJson String
+  concernsJson      String
+  suitableFor       String
+  ingredientsJson   String
+  benefitsJson      String
+  howToUse          String
+  whenToUse         String
+  precautions       String?
+  comboItemsJson    String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  orderItems        OrderItem[]
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique
+  userId          String?
+  user            User?       @relation(fields: [userId], references: [id])
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  shippingAddress String
+  city            String
+  state           String
+  pinCode         String
+  deliveryNotes   String?
+  paymentMethod   String
+  paymentStatus   String      @default("PAID")
+  status          String      @default("Pending")
+  trackingNumber  String?
+  subtotal        Int
+  discount        Int         @default(0)
+  promoCode       String?
+  shippingFee     Int         @default(0)
+  total           Int
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  name      String
+  size      String
+  price     Int
+  quantity  Int
+  image     String
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}

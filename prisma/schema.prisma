@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("CUSTOMER") // "CUSTOMER" | "ADMIN"
+  phone        String?
+  createdAt    DateTime @default(now())
+  orders       Order[]
+}
+
+model Product {
+  id               String      @id @default(cuid())
+  slug             String      @unique
+  name             String
+  subtitle         String?
+  category         String      // "Skincare" | "Body Care" | "Lip & Wellness" | "Hair Care" | "Face Care Combos" | "Hair Combos"
+  subCategory      String?     // "Serums & Treatments" | "Sunscreen & Moisturizers" | "Face Washes" | "Body Wash" | "Lotions & Masks" | "Lip Care" | "Wellness" | "Shampoos & Conditioners" | "Hair Serums" | "Face Combos" | "Hair Combos"
+  size             String      // e.g. "30ml", "100ml", "3-Piece Set"
+  variantsJson     String?     // JSON array of { label: string, price: number, mrp: number, size: string }
+  price            Int         // Selling price in INR
+  mrp              Int         // MRP in INR
+  rating           Float       @default(4.8)
+  reviewCount      Int         @default(120)
+  stock            Int         @default(50)
+  isBestSeller     Boolean     @default(false)
+  isCombo          Boolean     @default(false)
+  isArchived       Boolean     @default(false)
+  image            String
+  hoverImage       String?
+  description      String
+  claimsJson       String      // JSON array of strings e.g. ["Clinically tested", "Sulphate-free", "Silicones-free"]
+  skinHairTypesJson String     // JSON array e.g. ["Dry", "Combination", "Sensitive"]
+  concernsJson     String      // JSON array e.g. ["Dryness", "Dullness"]
+  suitableFor      String      // e.g. "18 and above"
+  ingredientsJson  String      // JSON array of { name: string, role: string }
+  benefitsJson     String      // JSON array of strings
+  howToUse         String
+  whenToUse        String
+  precautions      String?
+  comboItemsJson   String?     // JSON array of { name: string, size?: string, description: string }
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  orderItems       OrderItem[]
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique
+  userId          String?
+  user            User?       @relation(fields: [userId], references: [id])
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  shippingAddress String
+  city            String
+  state           String
+  pinCode         String
+  deliveryNotes   String?
+  paymentMethod   String      // "UPI" | "CARD" | "COD"
+  paymentStatus   String      @default("PAID") // "PAID" | "PENDING"
+  status          String      @default("Pending") // "Pending" | "Packed" | "Shipped" | "Delivered" | "Cancelled"
+  trackingNumber  String?
+  subtotal        Int
+  discount        Int         @default(0)
+  promoCode       String?
+  shippingFee     Int         @default(0)
+  total           Int
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  name      String
+  size      String
+  price     Int
+  quantity  Int
+  image     String
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}

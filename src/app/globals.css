@@ -1,0 +1,256 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-script: "Caveat", cursive;
+
+  --color-alabaster: #FFF7F8;
+  --color-ivory: #FFF0F3;
+  --color-champagne: #FFE0E6;
+  --color-blush: #E8C5C0;
+  --color-blush-soft: #F7E4E1;
+  --color-espresso: #2B161C;
+  --color-espresso-dark: #2B161C;
+  --color-olive-bar: #4A2530;
+  --color-bronze: #B85D76;
+  --color-muted: #75525C;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #FFF7F8;
+  color: #2B161C;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.005em;
+}
+
+.font-editorial {
+  font-family: "Playfair Display", Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.font-script {
+  font-family: "Caveat", cursive;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #FFF7F8;
+}
+::-webkit-scrollbar-thumb {
+  background: #D6C9BE;
+  border-radius: 9999px;
+}
+
+@keyframes lxfxShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes lxfxCardFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes lxfxTextReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes lxfxNavFade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes lxfxSheenSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.lxfx-nav-enter {
+  animation: lxfxNavFade 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lxfx-btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.lxfx-btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(250, 247, 244, 0.22),
+    transparent
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.lxfx-btn-sheen:hover::after {
+  animation: lxfxSheenSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lxfx-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(237, 227, 218, 0) 0%,
+    rgba(250, 247, 244, 0.72) 50%,
+    rgba(237, 227, 218, 0) 100%
+  );
+  animation: lxfxShimmer 1.5s infinite ease-in-out;
+}
+
+.lxfx-card-enter {
+  animation: lxfxCardFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.lxfx-text-reveal {
+  animation: lxfxTextReveal 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes lxfxDoodleFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(6px, -12px, 0) rotate(4deg);
+  }
+}
+
+.lxfx-doodle-float {
+  animation: lxfxDoodleFloat 9s ease-in-out infinite;
+}
+
+.lxfx-doodle-float-delayed {
+  animation: lxfxDoodleFloat 11s ease-in-out 2.5s infinite;
+}
+
+@keyframes lxfxHeartSpring {
+  0% { transform: scale(0.86); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.lxfx-heart-spring {
+  animation: lxfxHeartSpring 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes lxfxRingRipple {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+.lxfx-ring-ripple {
+  animation: lxfxRingRipple 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes lxfxSparkParticle {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(var(--tx), var(--ty), 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--tx) * 1.25), calc(var(--ty) * 1.25), 0) scale(0.25);
+  }
+}
+
+.lxfx-spark-particle {
+  animation: lxfxSparkParticle 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes lxfxGlowBreath {
+  0%, 100% {
+    box-shadow: 0 12px 30px -8px rgba(23, 15, 11, 0.55), 0 0 0 0 rgba(199, 179, 166, 0.42);
+  }
+  50% {
+    box-shadow: 0 14px 36px -6px rgba(23, 15, 11, 0.65), 0 0 0 12px rgba(199, 179, 166, 0);
+  }
+}
+
+.lxfx-glow-breath {
+  animation: lxfxGlowBreath 2.8s ease-in-out infinite;
+}
+
+@keyframes lxfxMegaMenuEnter {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(-8deg) translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translate3d(0, 0, 0);
+  }
+}
+
+.lxfx-megamenu-enter {
+  transform-origin: top center;
+  animation: lxfxMegaMenuEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lxfx-shimmer,
+  .lxfx-card-enter,
+  .lxfx-text-reveal,
+  .lxfx-doodle-float,
+  .lxfx-doodle-float-delayed,
+  .lxfx-heart-spring,
+  .lxfx-ring-ripple,
+  .lxfx-spark-particle,
+  .lxfx-glow-breath,
+  .lxfx-megamenu-enter {
+    animation: none;
+  }
+}
