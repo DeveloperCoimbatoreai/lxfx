@@ -19,11 +19,11 @@ export default async function AdminPage() {
           <h1 className="font-editorial text-3xl text-[#2B161C]">Admin Access Required</h1>
           <p className="text-xs text-[#75525C] leading-relaxed">
             Please sign in with an Admin account (<code>admin@lxfxcosmetics.com</code> /{" "}
-            <code>admin123</code>) to manage LXFX products, combos, and orders.
+            <code>admin123</code>) to manage LXFX products, CMS, offers, coupons, reviews, and orders.
           </p>
           <Link
             href="/account"
-            className="inline-block px-6 py-2.5 rounded-full bg-[#2B161C] text-[#FFF7F8] text-xs font-semibold hover:bg-[#4A2530]"
+            className="inline-block px-6 py-2.5 rounded-[10px] bg-[#2B161C] text-[#FFF7F8] text-xs font-semibold hover:bg-[#4A2530]"
           >
             Sign In as Admin
           </Link>
@@ -32,20 +32,54 @@ export default async function AdminPage() {
     );
   }
 
-  const [productRows, orders] = await Promise.all([
-    prisma.product.findMany({ orderBy: { createdAt: "desc" } }),
-    prisma.order.findMany({ include: { items: true }, orderBy: { createdAt: "desc" } }),
-  ]);
+  const [productRows, orders, homepageBlocks, cmsItems, offers, coupons, reviews] =
+    await Promise.all([
+      prisma.product.findMany({ orderBy: { createdAt: "desc" } }),
+      prisma.order.findMany({ include: { items: true }, orderBy: { createdAt: "desc" } }),
+      prisma.homepageBlock.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] }),
+      prisma.cmsContent.findMany({ orderBy: [{ category: "asc" }, { key: "asc" }] }),
+      prisma.offer.findMany({ orderBy: { createdAt: "desc" } }),
+      prisma.coupon.findMany({ orderBy: { createdAt: "desc" } }),
+      prisma.review.findMany({
+        include: { product: { select: { id: true, name: true, slug: true } } },
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
 
   const products = productRows.map(serializeProduct);
 
   return (
     <AdminDashboardClient
+      adminEmail={session.email}
       initialProducts={products}
       initialOrders={orders.map((o) => ({
         ...o,
         createdAt: o.createdAt.toISOString(),
         updatedAt: o.updatedAt.toISOString(),
+      }))}
+      initialHomepageBlocks={homepageBlocks.map((b) => ({
+        ...b,
+        updatedAt: b.updatedAt.toISOString(),
+      }))}
+      initialCmsItems={cmsItems.map((c) => ({
+        ...c,
+        updatedAt: c.updatedAt.toISOString(),
+      }))}
+      initialOffers={offers.map((o) => ({
+        ...o,
+        startDate: o.startDate ? o.startDate.toISOString() : null,
+        endDate: o.endDate ? o.endDate.toISOString() : null,
+        updatedAt: o.updatedAt.toISOString(),
+      }))}
+      initialCoupons={coupons.map((c) => ({
+        ...c,
+        expiresAt: c.expiresAt ? c.expiresAt.toISOString() : null,
+        updatedAt: c.updatedAt.toISOString(),
+      }))}
+      initialReviews={reviews.map((r) => ({
+        ...r,
+        repliedAt: r.repliedAt ? r.repliedAt.toISOString() : null,
+        createdAt: r.createdAt.toISOString(),
       }))}
     />
   );

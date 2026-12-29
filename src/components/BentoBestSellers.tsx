@@ -20,13 +20,21 @@ export function BentoBestSellers({ products }: { products: ProductDTO[] }) {
     <section className="max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-16">
       {/* Header Row with Line-by-Line Editorial Reveal */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7 sm:mb-9">
-        <div>
+        <div className="w-full sm:w-auto">
           <ScrollReveal delayMs={0}>
-            <div className="flex items-center gap-3">
-              <span className="text-[11px] uppercase tracking-[0.24em] text-[#B85D76] font-semibold">
-                BEST SELLERS
-              </span>
-              <span className="h-px w-12 bg-[#EFC0CB]" />
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="text-[11px] uppercase tracking-[0.24em] text-[#B85D76] font-semibold">
+                  BEST SELLERS
+                </span>
+                <span className="h-px w-10 sm:w-12 bg-[#EFC0CB]" />
+              </div>
+              <Link
+                href="/collections"
+                className="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#2B161C]/85 backdrop-blur-md text-[#FFF7F8] text-[11px] font-medium hover:bg-[#4A2530] transition-colors shrink-0"
+              >
+                Shop All <ArrowRight className="w-3 h-3" />
+              </Link>
             </div>
           </ScrollReveal>
           <ScrollReveal delayMs={160}>
@@ -40,10 +48,10 @@ export function BentoBestSellers({ products }: { products: ProductDTO[] }) {
             </p>
           </ScrollReveal>
         </div>
-        <ScrollReveal delayMs={420}>
+        <ScrollReveal delayMs={420} className="hidden sm:block">
           <Link
             href="/collections"
-            className="lxfx-btn-sheen inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#2B161C] text-[#FFF7F8] text-xs font-medium hover:bg-[#4A2530] transition-colors self-start sm:self-auto"
+            className="lxfx-btn-sheen inline-flex items-center gap-2 px-6 py-3 rounded-[10px] bg-[#2B161C] text-[#FFF7F8] text-xs font-medium hover:bg-[#4A2530] transition-colors"
           >
             Shop All Products <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -64,8 +72,8 @@ export function BentoBestSellers({ products }: { products: ProductDTO[] }) {
                   className="w-full h-full object-cover group-hover:scale-105"
                 />
               </Link>
-              <span className="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-[#2B161C] text-[#FFF7F8] text-[10px] font-semibold tracking-wider uppercase">
-                #1 Best Seller
+              <span className="absolute top-4 left-4 z-10 px-3 py-1 rounded-[10px] bg-[#2B161C]/65 backdrop-blur-md border border-white/25 text-[#FFF7F8] text-[10px] font-semibold tracking-wider uppercase shadow-sm">
+                {featured.isNewArrival ? "New Arrival" : featured.badgeLabel || "#1 Best Seller"}
               </span>
               <WishlistHeartButton
                 wishlisted={isWishlisted(featured.id)}

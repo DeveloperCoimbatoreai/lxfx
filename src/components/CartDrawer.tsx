@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { X, Plus, Minus, Trash2, Truck, Tag, ArrowRight, ShoppingBag } from "lucide-react";
+import { X, Plus, Minus, Trash2, MapPin, Tag, ArrowRight, ShoppingBag } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { CartModel } from "@/models/CartModel";
 import { formatINR } from "@/lib/types";
@@ -21,12 +21,13 @@ export function CartDrawer() {
   } = useStore();
 
   const [promoInput, setPromoInput] = useState(promoCode);
+  const [pinCode, setPinCode] = useState("");
 
   useEffect(() => {
     setPromoInput(promoCode);
   }, [promoCode]);
 
-  const totals = CartModel.calculateTotals(cart, promoCode);
+  const totals = CartModel.calculateTotals(cart, promoCode, pinCode);
 
   function handleApplyPromo(e: React.FormEvent) {
     e.preventDefault();
@@ -46,13 +47,11 @@ export function CartDrawer() {
         cartOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
       }`}
     >
-      {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/45 backdrop-blur-xs"
         onClick={() => setCartOpen(false)}
       />
 
-      {/* Sliding Drawer */}
       <aside
         className={`relative w-full max-w-md bg-[#FFF7F8] h-full shadow-2xl flex flex-col will-change-transform transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           cartOpen ? "translate-x-0" : "translate-x-full"
@@ -74,25 +73,20 @@ export function CartDrawer() {
           </button>
         </div>
 
-        {/* Free Shipping Progress Bar */}
+        {/* Location / PIN-Code Shipping Estimator */}
         <div className="px-6 py-3 bg-[#FFF0F3] border-b border-[#F3C8D2]">
-          <div className="flex items-center gap-2 text-xs text-[#2C2623] mb-1.5">
-            <Truck className="w-4 h-4 text-[#B85D76]" />
-            {totals.freeShippingRemaining === 0 && cart.length > 0 ? (
-              <span className="font-medium text-[#2E5E3E]">
-                You&apos;ve unlocked <strong>FREE Express Shipping</strong>!
-              </span>
-            ) : (
-              <span>
-                Add <strong>{formatINR(totals.freeShippingRemaining)}</strong> more for{" "}
-                <strong>FREE Shipping</strong>
-              </span>
-            )}
-          </div>
-          <div className="w-full h-1.5 bg-[#EFC0CB] rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#4A2530] rounded-full transition-all duration-500 ease-out"
-              style={{ width: `${totals.freeShippingProgress}%` }}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs text-[#2C2623]">
+              <MapPin className="w-3.5 h-3.5 text-[#B85D76] shrink-0" />
+              <span className="font-medium">{totals.shippingZone}</span>
+            </div>
+            <input
+              type="text"
+              maxLength={6}
+              value={pinCode}
+              onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ""))}
+              placeholder="PIN (e.g. 641011)"
+              className="w-32 px-2.5 py-1 rounded-[6px] bg-[#FFF7F8] border border-[#EFC0CB] text-xs focus:outline-none focus:border-[#B85D76]"
             />
           </div>
         </div>
@@ -111,7 +105,7 @@ export function CartDrawer() {
               <Link
                 href="/collections"
                 onClick={() => setCartOpen(false)}
-                className="mt-5 px-6 py-2.5 rounded-full bg-[#2B161C] text-[#FFF7F8] text-xs font-medium hover:bg-[#4A2530]"
+                className="mt-5 px-6 py-2.5 rounded-[6px] bg-[#2B161C] text-[#FFF7F8] text-xs font-medium hover:bg-[#4A2530]"
               >
                 Explore Products
               </Link>
@@ -120,12 +114,12 @@ export function CartDrawer() {
             cart.map((item) => (
               <div
                 key={`${item.productId}-${item.size}`}
-                className="flex gap-3.5 p-3 rounded-2xl bg-[#FFF0F3] border border-[#EAE0D7] transition-all duration-200"
+                className="flex gap-3.5 p-3 rounded-[8px] bg-[#FFF0F3] border border-[#F5D0D8] transition-all duration-200"
               >
                 <AnimatedImage
                   src={item.image}
                   alt={item.name}
-                  containerClassName="w-20 h-20 rounded-xl bg-white shrink-0"
+                  containerClassName="w-20 h-20 rounded-[6px] bg-white shrink-0"
                   className="w-full h-full object-cover"
                 />
                 <div className="flex-1 min-w-0">
@@ -148,11 +142,11 @@ export function CartDrawer() {
                   </div>
                   <p className="text-[11px] text-[#8A626D] mt-0.5">{item.size}</p>
                   <div className="flex items-center justify-between mt-2.5">
-                    <div className="flex items-center border border-[#EBBAC6] rounded-full bg-[#FFF7F8]">
+                    <div className="flex items-center border border-[#EBBAC6] rounded-[6px] bg-[#FFF7F8]">
                       <button
                         type="button"
                         onClick={() => updateQty(item.productId, item.size, -1)}
-                        className="p-1.5 hover:bg-[#FFE4EA] rounded-l-full"
+                        className="p-1.5 hover:bg-[#FFE4EA]"
                         aria-label="Decrease quantity"
                       >
                         <Minus className="w-3 h-3" />
@@ -161,7 +155,7 @@ export function CartDrawer() {
                       <button
                         type="button"
                         onClick={() => updateQty(item.productId, item.size, 1)}
-                        className="p-1.5 hover:bg-[#FFE4EA] rounded-r-full"
+                        className="p-1.5 hover:bg-[#FFE4EA]"
                         aria-label="Increase quantity"
                       >
                         <Plus className="w-3 h-3" />
@@ -195,12 +189,12 @@ export function CartDrawer() {
                   value={promoInput}
                   onChange={(e) => setPromoInput(e.target.value)}
                   placeholder="Promo code (try GLOW10)"
-                  className="w-full pl-8 pr-3 py-2 rounded-full bg-[#FFF0F3] border border-[#EFC0CB] text-xs focus:outline-none focus:border-[#B85D76]"
+                  className="w-full pl-8 pr-3 py-2 rounded-[6px] bg-[#FFF0F3] border border-[#EFC0CB] text-xs focus:outline-none focus:border-[#B85D76]"
                 />
               </div>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-full bg-[#FFE0E6] text-[#2B161C] text-xs font-semibold hover:bg-[#DFCFC0] transition-colors"
+                className="px-4 py-2 rounded-[6px] bg-[#FFE0E6] text-[#2B161C] text-xs font-semibold hover:bg-[#F5CCD5] transition-colors cursor-pointer"
               >
                 Apply
               </button>
@@ -224,8 +218,8 @@ export function CartDrawer() {
                 </div>
               )}
               <div className="flex justify-between">
-                <span>Shipping</span>
-                <span>{totals.shippingFee === 0 ? "FREE" : formatINR(totals.shippingFee)}</span>
+                <span>Shipping ({totals.shippingZone})</span>
+                <span>{formatINR(totals.shippingFee)}</span>
               </div>
               <div className="flex justify-between text-base font-bold text-[#2B161C] pt-2 border-t border-[#F3C8D2]">
                 <span>Total</span>
@@ -236,7 +230,7 @@ export function CartDrawer() {
             <Link
               href="/checkout"
               onClick={() => setCartOpen(false)}
-              className="w-full py-3 rounded-full bg-[#2B161C] text-[#FFF7F8] text-sm font-medium hover:bg-[#4A2530] transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-[6px] bg-[#2B161C] text-[#FFF7F8] text-sm font-medium hover:bg-[#4A2530] transition-colors flex items-center justify-center gap-2"
             >
               Proceed to Checkout <ArrowRight className="w-4 h-4" />
             </Link>

@@ -107,7 +107,14 @@ export async function POST(req: NextRequest) {
   }
 
   const afterDiscount = Math.max(0, subtotal - discount);
-  const shippingFee = afterDiscount >= 999 ? 0 : 79;
+  const cleanPin = String(pinCode).trim();
+  const prefix3 = Number(cleanPin.slice(0, 3));
+  const prefix2 = Number(cleanPin.slice(0, 2));
+  let shippingFee = 119;
+  if (prefix3 === 641) shippingFee = 49;
+  else if (prefix3 >= 600 && prefix3 <= 643) shippingFee = 69;
+  else if ((prefix3 >= 500 && prefix3 <= 599) || (prefix3 >= 670 && prefix3 <= 695)) shippingFee = 89;
+  else if (prefix2 === 18 || prefix2 === 19 || prefix2 === 78 || prefix2 === 79) shippingFee = 149;
   const total = afterDiscount + shippingFee;
 
   const orderNumber = `LXFX-2026-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -124,8 +131,8 @@ export async function POST(req: NextRequest) {
       state,
       pinCode,
       deliveryNotes: deliveryNotes || null,
-      paymentMethod: paymentMethod || "UPI",
-      paymentStatus: paymentMethod === "COD" ? "PENDING" : "PAID",
+      paymentMethod: "UPI",
+      paymentStatus: "PAID",
       status: "Pending",
       subtotal,
       discount,

@@ -240,6 +240,36 @@ body {
   animation: lxfxMegaMenuEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes lxfxMarqueeLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-33.333%, 0, 0);
+  }
+}
+
+@keyframes lxfxMarqueeRight {
+  0% {
+    transform: translate3d(-33.333%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.lxfx-marquee-left {
+  width: max-content;
+  animation: lxfxMarqueeLeft 46s linear infinite;
+  will-change: transform;
+}
+
+.lxfx-marquee-right {
+  width: max-content;
+  animation: lxfxMarqueeRight 46s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lxfx-shimmer,
   .lxfx-card-enter,

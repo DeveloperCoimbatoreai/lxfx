@@ -142,10 +142,11 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full lxfx-nav-enter">
+    <>
+    <header className="sticky top-0 z-40 w-full">
       {/* Main Sticky Nav */}
       <div
-        className="bg-[#FFF7F8]/95 backdrop-blur-md border-b border-[#F5D0D8] relative shadow-[0_4px_20px_-8px_rgba(28,25,23,0.08)]"
+        className="lxfx-nav-enter bg-[#FFF7F8]/95 backdrop-blur-md border-b border-[#F5D0D8] relative shadow-[0_4px_20px_-8px_rgba(28,25,23,0.08)]"
         onMouseLeave={() => setActiveMenu(null)}
       >
         <div className="max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 h-16 sm:h-20 flex items-center justify-between gap-4">
@@ -299,21 +300,22 @@ export function Navbar() {
           </div>
         )}
       </div>
+    </header>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer (Rendered outside sticky header so it never clips to header height) */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-[100] lg:hidden flex h-dvh">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/45 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative w-80 max-w-[85vw] bg-[#FFF7F8] h-full p-6 overflow-y-auto shadow-2xl flex flex-col">
+          <div className="relative z-10 w-80 max-w-[85vw] bg-[#FFF7F8] h-dvh p-6 overflow-y-auto shadow-2xl flex flex-col">
             <div className="flex items-center justify-between pb-4 border-b border-[#F3C8D2]">
-              <span className="font-editorial text-2xl tracking-[0.14em]">LXFX</span>
+              <span className="font-editorial text-2xl tracking-[0.14em] text-[#2B161C]">LXFX</span>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="p-2 rounded-full hover:bg-[#FFF0F3]"
+                className="p-2 rounded-full hover:bg-[#FFF0F3] text-[#2B161C]"
                 aria-label="Close menu"
               >
                 <X className="w-5 h-5" />
@@ -328,6 +330,10 @@ export function Navbar() {
                 { name: "Lip & Wellness", href: "/collections?category=Lip+%26+Wellness" },
                 { name: "Face Care Combos (17)", href: "/collections?category=Face+Care+Combos" },
                 { name: "Hair Combos (8)", href: "/collections?category=Hair+Combos" },
+                { name: "AI Face Reveal Studio", href: "/studio/face-reveal" },
+                { name: "Franchise Enquiry", href: "/franchise_enqire" },
+                { name: "Book Appointment", href: "/appointment_enqire" },
+                { name: "Course Enquiry", href: "/course_enqire" },
                 { name: "Track Order", href: "/track-order" },
                 { name: "Admin Dashboard", href: "/admin" },
               ].map((item) => (
@@ -344,6 +350,6 @@ export function Navbar() {
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

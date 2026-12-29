@@ -19,38 +19,48 @@ model User {
 }
 
 model Product {
-  id               String      @id @default(cuid())
-  slug             String      @unique
-  name             String
-  subtitle         String?
-  category         String      // "Skincare" | "Body Care" | "Lip & Wellness" | "Hair Care" | "Face Care Combos" | "Hair Combos"
-  subCategory      String?     // "Serums & Treatments" | "Sunscreen & Moisturizers" | "Face Washes" | "Body Wash" | "Lotions & Masks" | "Lip Care" | "Wellness" | "Shampoos & Conditioners" | "Hair Serums" | "Face Combos" | "Hair Combos"
-  size             String      // e.g. "30ml", "100ml", "3-Piece Set"
-  variantsJson     String?     // JSON array of { label: string, price: number, mrp: number, size: string }
-  price            Int         // Selling price in INR
-  mrp              Int         // MRP in INR
-  rating           Float       @default(4.8)
-  reviewCount      Int         @default(120)
-  stock            Int         @default(50)
-  isBestSeller     Boolean     @default(false)
-  isCombo          Boolean     @default(false)
-  isArchived       Boolean     @default(false)
-  image            String
-  hoverImage       String?
-  description      String
-  claimsJson       String      // JSON array of strings e.g. ["Clinically tested", "Sulphate-free", "Silicones-free"]
-  skinHairTypesJson String     // JSON array e.g. ["Dry", "Combination", "Sensitive"]
-  concernsJson     String      // JSON array e.g. ["Dryness", "Dullness"]
-  suitableFor      String      // e.g. "18 and above"
-  ingredientsJson  String      // JSON array of { name: string, role: string }
-  benefitsJson     String      // JSON array of strings
-  howToUse         String
-  whenToUse        String
-  precautions      String?
-  comboItemsJson   String?     // JSON array of { name: string, size?: string, description: string }
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-  orderItems       OrderItem[]
+  id                String      @id @default(cuid())
+  slug              String      @unique
+  name              String
+  subtitle          String?
+  category          String      // "Skincare" | "Body Care" | "Lip & Wellness" | "Hair Care" | "Face Care Combos" | "Hair Combos"
+  subCategory       String?
+  size              String      // e.g. "30ml", "100ml", "3-Piece Set"
+  variantsJson      String?     // JSON array of { label, size, ml?, sku?, price, mrp, stock? }
+  price             Int         // Selling price in INR
+  mrp               Int         // Compare-at / MRP in INR
+  discountType      String      @default("PERCENT") // "PERCENT" | "FIXED"
+  discountValue     Int         @default(0)
+  discountActive    Boolean     @default(false)
+  discountStart     DateTime?
+  discountEnd       DateTime?
+  rating            Float       @default(4.8)
+  reviewCount       Int         @default(120)
+  stock             Int         @default(50)
+  isBestSeller      Boolean     @default(false)
+  isNewArrival      Boolean     @default(false)
+  badgeLabel        String?     // Optional custom merchandising badge e.g. "Scalp Care Hero"
+  isCombo           Boolean     @default(false)
+  isArchived        Boolean     @default(false)
+  image             String
+  hoverImage        String?
+  description       String
+  claimsJson        String
+  skinHairTypesJson String
+  concernsJson      String
+  suitableFor       String
+  ingredientsJson   String
+  benefitsJson      String
+  howToUse          String
+  usageRoutine      String?
+  whenToUse         String
+  precautions       String?
+  comboItemsJson    String?
+  updatedBy         String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  orderItems        OrderItem[]
+  reviews           Review[]
 }
 
 model Order {
@@ -66,9 +76,9 @@ model Order {
   state           String
   pinCode         String
   deliveryNotes   String?
-  paymentMethod   String      // "UPI" | "CARD" | "COD"
-  paymentStatus   String      @default("PAID") // "PAID" | "PENDING"
-  status          String      @default("Pending") // "Pending" | "Packed" | "Shipped" | "Delivered" | "Cancelled"
+  paymentMethod   String
+  paymentStatus   String      @default("PAID")
+  status          String      @default("Pending")
   trackingNumber  String?
   subtotal        Int
   discount        Int         @default(0)
@@ -97,4 +107,82 @@ model NewsletterSubscriber {
   id        String   @id @default(cuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+model HomepageBlock {
+  id         String   @id @default(cuid())
+  sectionKey String   // "HERO_SLIDE" | "BANNER" | "FEATURED_SECTION"
+  title      String
+  subtitle   String?
+  eyebrow    String?
+  ctaLabel   String?
+  ctaHref    String?
+  image      String?
+  sortOrder  Int      @default(0)
+  isVisible  Boolean  @default(true)
+  status     String   @default("PUBLISHED") // "PUBLISHED" | "DRAFT"
+  updatedBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model CmsContent {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  category  String   // "BRAND" | "RITUAL" | "FOOTER" | "POLICY" | "CATEGORY"
+  title     String
+  body      String
+  status    String   @default("PUBLISHED") // "PUBLISHED" | "DRAFT"
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Offer {
+  id            String    @id @default(cuid())
+  title         String
+  subtitle      String?
+  bannerText    String?
+  discountType  String    @default("PERCENT") // "PERCENT" | "FIXED"
+  discountValue Int       @default(0)
+  bundleRule    String?
+  startDate     DateTime?
+  endDate       DateTime?
+  isActive      Boolean   @default(true)
+  updatedBy     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Coupon {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  description   String?
+  discountType  String    @default("PERCENT") // "PERCENT" | "FIXED"
+  discountValue Int       @default(10)
+  minOrderValue Int       @default(0)
+  usageLimit    Int?
+  usedCount     Int       @default(0)
+  expiresAt     DateTime?
+  isActive      Boolean   @default(true)
+  updatedBy     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Review {
+  id            String    @id @default(cuid())
+  productId     String
+  product       Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customerName  String
+  customerEmail String?
+  rating        Int       // 1..5
+  title         String?
+  comment       String
+  status        String    @default("APPROVED") // "APPROVED" | "PENDING" | "HIDDEN" | "REJECTED"
+  adminReply    String?
+  repliedBy     String?
+  repliedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }

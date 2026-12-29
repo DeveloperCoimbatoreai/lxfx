@@ -73,6 +73,25 @@ export async function POST(req: NextRequest) {
       "-" +
       Date.now().toString(36);
 
+  const mrp = Math.max(1, Number(body.mrp) || Number(body.price) || 1);
+  const discountType = body.discountType === "FIXED" ? "FIXED" : "PERCENT";
+  const discountValue = Math.max(0, Number(body.discountValue) || 0);
+  const discountActive = Boolean(body.discountActive);
+
+  let computedPrice = Number(body.price) || mrp;
+  if (discountActive && discountValue > 0) {
+    computedPrice =
+      discountType === "PERCENT"
+        ? Math.round(mrp * (1 - Math.min(90, discountValue) / 100))
+        : Math.max(1, mrp - discountValue);
+  }
+  if (computedPrice > mrp) {
+    return NextResponse.json(
+      { error: "Discounted selling price cannot exceed MRP / base price" },
+      { status: 400 }
+    );
+  }
+
   const created = await prisma.product.create({
     data: {
       slug,
@@ -82,14 +101,29 @@ export async function POST(req: NextRequest) {
       subCategory: body.subCategory || null,
       size: body.size || "30ml",
       variantsJson: JSON.stringify(
-        body.variants || [
-          { label: body.size || "30ml", price: Number(body.price), mrp: Number(body.mrp), size: body.size || "30ml" },
-        ]
+        body.variants && body.variants.length > 0
+          ? body.variants
+          : [
+              {
+                label: body.size || "30ml",
+                price: computedPrice,
+                mrp,
+                size: body.size || "30ml",
+                stock: Number(body.stock ?? 50),
+              },
+            ]
       ),
-      price: Number(body.price),
-      mrp: Number(body.mrp),
+      price: computedPrice,
+      mrp,
+      discountType,
+      discountValue,
+      discountActive,
+      discountStart: body.discountStart ? new Date(body.discountStart) : null,
+      discountEnd: body.discountEnd ? new Date(body.discountEnd) : null,
       stock: Number(body.stock ?? 50),
       isBestSeller: Boolean(body.isBestSeller),
+      isNewArrival: Boolean(body.isNewArrival),
+      badgeLabel: body.badgeLabel?.trim() || null,
       isCombo: Boolean(body.isCombo),
       image: body.image || "/images/products/hyaluronic-serum.jpg",
       hoverImage: body.hoverImage || null,
@@ -101,9 +135,11 @@ export async function POST(req: NextRequest) {
       ingredientsJson: JSON.stringify(body.ingredients || []),
       benefitsJson: JSON.stringify(body.benefits || []),
       howToUse: body.howToUse || "",
+      usageRoutine: body.usageRoutine || null,
       whenToUse: body.whenToUse || "AM & PM",
       precautions: body.precautions || null,
       comboItemsJson: body.comboItems ? JSON.stringify(body.comboItems) : null,
+      updatedBy: session.email,
     },
   });
 

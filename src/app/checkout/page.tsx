@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Lock, Truck, CreditCard, Smartphone, Banknote, ArrowRight } from "lucide-react";
+import { CheckCircle2, Lock, Truck, Smartphone, ArrowRight } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import { CartModel } from "@/models/CartModel";
 import { formatINR } from "@/lib/types";
 
 const INDIAN_STATES = [
@@ -14,7 +15,7 @@ const INDIAN_STATES = [
 ];
 
 export default function CheckoutPage() {
-  const { cart, subtotal, discount, shippingFee, total, promoCode, clearCart, user } = useStore();
+  const { cart, promoCode, clearCart, user } = useStore();
 
   const [form, setForm] = useState({
     customerName: user?.name || "",
@@ -25,8 +26,11 @@ export default function CheckoutPage() {
     state: "Tamil Nadu",
     pinCode: "",
     deliveryNotes: "",
-    paymentMethod: "UPI" as "UPI" | "CARD" | "COD",
+    paymentMethod: "UPI" as const,
   });
+
+  const totals = CartModel.calculateTotals(cart, promoCode, form.pinCode);
+  const { subtotal, discount, shippingFee, shippingZone, total } = totals;
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -245,32 +249,15 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Payment Method */}
+          {/* Payment Method (UPI Only) */}
           <div className="bg-[#FFF0F3] rounded-2xl p-6 border border-[#F5D0D8] space-y-4">
             <h2 className="font-editorial text-2xl text-[#2B161C]">3. Payment Method</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                { id: "UPI", label: "UPI / GPay / PhonePe", icon: Smartphone },
-                { id: "CARD", label: "Credit / Debit Card", icon: CreditCard },
-                { id: "COD", label: "Cash on Delivery", icon: Banknote },
-              ].map((m) => {
-                const Icon = m.icon;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setForm({ ...form, paymentMethod: m.id as "UPI" | "CARD" | "COD" })}
-                    className={`p-4 rounded-2xl border text-left transition-all ${
-                      form.paymentMethod === m.id
-                        ? "bg-[#2B161C] text-[#FFF7F8] border-[#2B161C]"
-                        : "bg-[#FFF7F8] text-[#2B161C] border-[#EBBAC6] hover:border-[#B85D76]"
-                    }`}
-                  >
-                    <Icon className="w-5 h-5 mb-2" />
-                    <p className="text-xs font-semibold">{m.label}</p>
-                  </button>
-                );
-              })}
+            <div className="p-4 rounded-[6px] border bg-[#2B161C] text-[#FFF7F8] border-[#2B161C] flex items-center gap-3">
+              <Smartphone className="w-5 h-5 shrink-0" />
+              <div>
+                <p className="text-xs font-semibold">UPI / GPay / PhonePe / Paytm</p>
+                <p className="text-[11px] text-[#F2C6D2]">Instant verified online payment</p>
+              </div>
             </div>
           </div>
         </div>
@@ -304,8 +291,8 @@ export default function CheckoutPage() {
                 </div>
               )}
               <div className="flex justify-between">
-                <span>Shipping</span>
-                <span>{shippingFee === 0 ? "FREE" : formatINR(shippingFee)}</span>
+                <span>Shipping ({shippingZone})</span>
+                <span>{formatINR(shippingFee)}</span>
               </div>
               <div className="flex justify-between text-base font-bold text-[#2B161C] pt-2 border-t border-[#EFC0CB]">
                 <span>Total Payable</span>

@@ -1,39 +1,46 @@
 import type { ProductDTO } from "@/lib/types";
 
 export interface ProductFilterCriteria {
-  category: string;
-  concern: string;
-  claim: string;
-  skinType: string;
+  categories: string[];
+  concerns: string[];
+  claims: string[];
+  skinTypes: string[];
   query: string;
-  sort: "featured" | "price-asc" | "price-desc" | "rating";
+  sort: "featured" | "new-arrivals" | "best-sellers" | "price-asc" | "price-desc" | "rating";
 }
 
 export class ProductModel {
   static filterAndSort(products: ProductDTO[], criteria: ProductFilterCriteria): ProductDTO[] {
     let list = products;
 
-    if (criteria.category && criteria.category !== "All") {
-      list = list.filter((p) => p.category === criteria.category);
+    if (criteria.categories.length > 0) {
+      list = list.filter((p) => criteria.categories.includes(p.category));
     }
-    if (criteria.concern) {
-      const cLower = criteria.concern.toLowerCase();
-      list = list.filter(
-        (p) =>
-          p.concerns.some((c) => c.toLowerCase().includes(cLower)) ||
-          p.name.toLowerCase().includes(cLower)
+    if (criteria.concerns.length > 0) {
+      const lowered = criteria.concerns.map((c) => c.toLowerCase());
+      list = list.filter((p) =>
+        lowered.some(
+          (cLower) =>
+            p.concerns.some((c) => c.toLowerCase().includes(cLower)) ||
+            p.name.toLowerCase().includes(cLower) ||
+            p.description.toLowerCase().includes(cLower)
+        )
       );
     }
-    if (criteria.claim) {
-      const clLower = criteria.claim.toLowerCase();
+    if (criteria.claims.length > 0) {
+      const lowered = criteria.claims.map((c) => c.toLowerCase());
       list = list.filter((p) =>
-        p.claims.some((c) => c.toLowerCase().includes(clLower))
+        lowered.every((clLower) =>
+          p.claims.some((c) => c.toLowerCase().includes(clLower))
+        )
       );
     }
-    if (criteria.skinType) {
-      const stLower = criteria.skinType.toLowerCase();
+    if (criteria.skinTypes.length > 0) {
+      const lowered = criteria.skinTypes.map((t) => t.toLowerCase());
       list = list.filter((p) =>
-        p.skinHairTypes.some((t) => t.toLowerCase().includes(stLower))
+        lowered.some((stLower) =>
+          p.skinHairTypes.some((t) => t.toLowerCase().includes(stLower))
+        )
       );
     }
     if (criteria.query.trim()) {
@@ -47,6 +54,12 @@ export class ProductModel {
       );
     }
 
+    if (criteria.sort === "new-arrivals") {
+      return [...list].sort((a, b) => Number(b.isNewArrival) - Number(a.isNewArrival));
+    }
+    if (criteria.sort === "best-sellers") {
+      return [...list].sort((a, b) => Number(b.isBestSeller) - Number(a.isBestSeller));
+    }
     if (criteria.sort === "price-asc") {
       return [...list].sort((a, b) => a.price - b.price);
     }

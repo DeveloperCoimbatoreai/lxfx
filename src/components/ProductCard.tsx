@@ -56,16 +56,21 @@ export function ProductCard({
             )}
           </Link>
 
-          {/* Top-Left Badge */}
+          {/* Top-Left Glassmorphism Overlay Badge (10px corner radius) */}
           <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10">
+            {product.isNewArrival && (
+              <span className="px-2.5 py-1 rounded-[10px] bg-[#B85D76]/75 backdrop-blur-md border border-white/30 text-[#FFF7F8] text-[10px] font-semibold tracking-wider uppercase shadow-sm">
+                New Arrival
+              </span>
+            )}
             {product.isCombo && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#2B161C] text-[#FFF7F8] text-[10px] font-semibold tracking-wider uppercase">
+              <span className="px-2.5 py-1 rounded-[10px] bg-[#2B161C]/65 backdrop-blur-md border border-white/25 text-[#FFF7F8] text-[10px] font-semibold tracking-wider uppercase shadow-sm">
                 Ritual Combo
               </span>
             )}
-            {!product.isCombo && product.claims[0] && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FFF7F8]/85 backdrop-blur-md text-[#593A43] text-[10px] font-medium border border-white/70">
-                {product.claims[0]}
+            {!product.isCombo && !product.isNewArrival && (product.badgeLabel || product.claims[0]) && (
+              <span className="px-2.5 py-1 rounded-[10px] bg-white/65 backdrop-blur-md text-[#2B161C] text-[10px] font-semibold border border-white/75 shadow-sm">
+                {product.badgeLabel || product.claims[0]}
               </span>
             )}
           </div>

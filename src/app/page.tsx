@@ -8,6 +8,7 @@ import { HeroCarousel } from "@/components/HeroCarousel";
 import { BentoBestSellers } from "@/components/BentoBestSellers";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { StudioFloatingButton } from "@/components/StudioFloatingButton";
+import { ShopByProblem } from "@/components/ShopByProblem";
 
 export const revalidate = 120;
 
@@ -95,6 +96,9 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ================= SHOP BY PROBLEM (DUAL-ROW SLOW MARQUEE) ================= */}
+      <ShopByProblem />
+
       {/* ================= BENTO BOX BEST SELLERS ("LOVED BY YOUR SKIN") ================= */}
       <BentoBestSellers products={bestSellers} />
 
@@ -102,11 +106,19 @@ export default async function HomePage() {
       <section className="bg-[#FFF0F3] border-y border-[#F5D0D8] py-12 sm:py-16">
         <div className="max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
+            <div className="w-full sm:w-auto">
               <ScrollReveal delayMs={0}>
-                <span className="text-[11px] uppercase tracking-[0.24em] text-[#B85D76] font-semibold block">
-                  Curated Sets • Save up to ₹398
-                </span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11px] uppercase tracking-[0.24em] text-[#B85D76] font-semibold block">
+                    Curated Sets • Save up to ₹398
+                  </span>
+                  <Link
+                    href="/collections?category=Face+Care+Combos"
+                    className="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#2B161C]/85 backdrop-blur-md text-[#FFF7F8] text-[11px] font-medium shrink-0"
+                  >
+                    Explore <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
               </ScrollReveal>
               <ScrollReveal delayMs={160}>
                 <h2 className="font-editorial text-3xl sm:text-4xl text-[#2B161C] mt-1">
@@ -198,7 +210,7 @@ export default async function HomePage() {
                 <Truck className="w-4 h-4 text-[#4A2530]" />
               </div>
               <span className="text-xs font-medium text-[#2C2623] leading-snug">
-                Free Shipping Above ₹999
+                Pan-India PIN Delivery
               </span>
             </div>
             <div className="flex items-center gap-3">

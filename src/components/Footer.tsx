@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, MapPin, Mail, Phone, Clock } from "lucide-react";
 import { ScrollReveal } from "./ScrollReveal";
 
 export function Footer() {
@@ -25,21 +25,22 @@ export function Footer() {
 
   return (
     <footer className="relative z-10 bg-[#241116] text-[#E6DDD5] mt-auto overflow-hidden">
-      {/* Subtle Luxury Espresso Botanical Background Layer */}
+      {/* Subtle Botanical Background Layer */}
       <img
         src="/images/hero/ritual-bg.jpg"
         alt=""
         aria-hidden="true"
         loading="lazy"
-        className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-[0.09] mix-blend-luminosity"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-[0.08] mix-blend-luminosity"
       />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1D0D12] via-[#2B161C]/92 to-[#2B161C]/88"
       />
+
       <div className="relative z-10 max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
-        {/* Brand Column */}
-        <ScrollReveal delayMs={0} className="lg:col-span-3">
+        {/* About Us & Social Media */}
+        <ScrollReveal delayMs={0} className="lg:col-span-3 space-y-3">
           <Link href="/" className="inline-flex flex-col leading-none">
             <span className="font-editorial text-3xl tracking-[0.15em] text-[#FFF7F8]">
               LXFX
@@ -48,65 +49,134 @@ export function Footer() {
               COSMETICS
             </span>
           </Link>
-          <p className="text-sm text-[#B8ABA0] mt-3 italic font-editorial text-lg">
-            Beauty in every detail.
+          <p className="text-xs text-[#D3C3C8] leading-relaxed">
+            Since 2013, LXFX Cosmetics has been manufacturing a wide range of premium skin and hair care products. Every formulation incorporates the finest ingredients, prioritizing both efficacy and the well-being of our customers.
           </p>
-          <p className="text-xs text-[#8E8279] mt-3 leading-relaxed">
-            Clinically tested, sulphate-free, and silicone-free skincare, haircare, and body rituals crafted for Indian skin & climate.
-          </p>
+
+          {/* Social Media Links */}
+          <div className="pt-2">
+            <p className="text-[10px] uppercase tracking-[0.18em] text-[#F5B8C8] font-semibold mb-2.5">
+              Keep In Touch
+            </p>
+            <div className="flex items-center gap-3 text-xs">
+              <a
+                href="https://www.facebook.com/luxfxcosmetics/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-[6px] bg-white/10 hover:bg-white/20 text-white transition-colors"
+              >
+                Facebook
+              </a>
+              <a
+                href="https://www.youtube.com/@LXFXCosmetics"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-[6px] bg-white/10 hover:bg-white/20 text-white transition-colors"
+              >
+                YouTube
+              </a>
+              <a
+                href="https://x.com/LXFXCosmetics"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-[6px] bg-white/10 hover:bg-white/20 text-white transition-colors"
+              >
+                X
+              </a>
+            </div>
+          </div>
         </ScrollReveal>
 
         {/* Quick Links */}
-        <ScrollReveal delayMs={110} className="lg:col-span-2">
+        <ScrollReveal delayMs={100} className="lg:col-span-2">
           <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FFF7F8] mb-4">
             Quick Links
           </h4>
-          <ul className="space-y-2.5 text-xs text-[#B8ABA0]">
-            <li><Link href="/" className="hover:text-white transition-colors">Home</Link></li>
-            <li><Link href="/collections" className="hover:text-white transition-colors">Shop All</Link></li>
-            <li><Link href="/collections?category=Face+Care+Combos" className="hover:text-white transition-colors">Face Combos</Link></li>
-            <li><Link href="/collections?category=Hair+Combos" className="hover:text-white transition-colors">Hair Combos</Link></li>
-            <li><Link href="/admin" className="hover:text-white transition-colors">Admin Portal</Link></li>
+          <ul className="space-y-2.5 text-xs text-[#D3C3C8]">
+            <li>
+              <Link href="/about-us" className="hover:text-white transition-colors">
+                About Us
+              </Link>
+            </li>
+            <li>
+              <Link href="/contact-us" className="hover:text-white transition-colors">
+                Contact Us
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacy-policy" className="hover:text-white transition-colors">
+                Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <Link href="/terms-and-conditions" className="hover:text-white transition-colors">
+                Terms &amp; Conditions
+              </Link>
+            </li>
+            <li>
+              <Link href="/franchise_enqire" className="hover:text-white transition-colors">
+                Franchise
+              </Link>
+            </li>
+            <li>
+              <Link href="/track-order" className="hover:text-white transition-colors">
+                Customer Care &amp; Track Order
+              </Link>
+            </li>
           </ul>
         </ScrollReveal>
 
-        {/* Categories */}
-        <ScrollReveal delayMs={220} className="lg:col-span-2">
+        {/* Opening Hours */}
+        <ScrollReveal delayMs={200} className="lg:col-span-2">
           <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FFF7F8] mb-4">
-            Categories
+            Opening Hours
           </h4>
-          <ul className="space-y-2.5 text-xs text-[#B8ABA0]">
-            <li><Link href="/collections?category=Skincare" className="hover:text-white transition-colors">Skincare</Link></li>
-            <li><Link href="/collections?category=Lip+%26+Wellness" className="hover:text-white transition-colors">Makeup & Lip Care</Link></li>
-            <li><Link href="/collections?category=Hair+Care" className="hover:text-white transition-colors">Haircare</Link></li>
-            <li><Link href="/collections?category=Body+Care" className="hover:text-white transition-colors">Body Care</Link></li>
-          </ul>
+          <div className="space-y-2 text-xs text-[#D3C3C8]">
+            <p className="flex items-start gap-2">
+              <Clock className="w-3.5 h-3.5 text-[#F5B8C8] shrink-0 mt-0.5" />
+              <span>
+                Mon – Sat: 8:00 AM – 4:00 PM
+                <br />
+                Sunday: Closed
+              </span>
+            </p>
+          </div>
         </ScrollReveal>
 
-        {/* Customer Care */}
-        <ScrollReveal delayMs={330} className="lg:col-span-2">
+        {/* Address & Contact */}
+        <ScrollReveal delayMs={300} className="lg:col-span-3 space-y-3">
           <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FFF7F8] mb-4">
-            Customer Care
+            Contact Us
           </h4>
-          <ul className="space-y-2.5 text-xs text-[#B8ABA0]">
-            <li><Link href="/track-order" className="hover:text-white transition-colors">Track Order</Link></li>
-            <li><Link href="/wishlist" className="hover:text-white transition-colors">My Wishlist</Link></li>
-            <li><Link href="/account" className="hover:text-white transition-colors">My Account</Link></li>
-            <li><span className="text-[#8E8279]">Free Shipping Above ₹999</span></li>
-          </ul>
+          <div className="space-y-2.5 text-xs text-[#D3C3C8]">
+            <p className="flex items-start gap-2">
+              <MapPin className="w-4 h-4 text-[#F5B8C8] shrink-0 mt-0.5" />
+              <span>
+                56, Raja Annamalai Road, Saibaba Colony, Coimbatore, Tamil Nadu - 641011
+              </span>
+            </p>
+            <p className="flex items-start gap-2">
+              <Mail className="w-4 h-4 text-[#F5B8C8] shrink-0 mt-0.5" />
+              <span>contact@lxfxcosmetics.com, info@lxfxcosmetics.com</span>
+            </p>
+            <p className="flex items-center gap-2">
+              <Phone className="w-4 h-4 text-[#F5B8C8] shrink-0" />
+              <span>+91-9626555770</span>
+            </p>
+          </div>
         </ScrollReveal>
 
         {/* Newsletter */}
-        <ScrollReveal delayMs={440} className="lg:col-span-3">
+        <ScrollReveal delayMs={400} className="lg:col-span-2">
           <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FFF7F8] mb-2">
             Stay Connected
           </h4>
-          <p className="text-xs text-[#B8ABA0] mb-4">
-            Get exclusive offers, ritual guides & beauty tips.
+          <p className="text-xs text-[#D3C3C8] mb-4">
+            Exclusive offers &amp; beauty tips.
           </p>
           {subscribed ? (
-            <div className="flex items-center gap-2 text-xs text-[#F5B8C8] bg-white/5 border border-white/10 rounded-full px-4 py-2.5">
-              <Check className="w-4 h-4" /> Welcome to the LXFX Ritual Club!
+            <div className="flex items-center gap-2 text-xs text-[#F5B8C8] bg-white/5 border border-white/10 rounded-[6px] px-3 py-2.5">
+              <Check className="w-4 h-4" /> Subscribed!
             </div>
           ) : (
             <form onSubmit={handleSubscribe} className="flex items-center">
@@ -115,13 +185,13 @@ export function Footer() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email"
-                className="flex-1 bg-white/5 border border-white/15 rounded-l-full px-4 py-2.5 text-xs text-white placeholder:text-[#8E8279] focus:outline-none focus:border-[#F5B8C8]"
+                placeholder="Email"
+                className="flex-1 min-w-0 bg-white/5 border border-white/15 rounded-l-[6px] px-3 py-2 text-xs text-white placeholder:text-[#A89A8E] focus:outline-none focus:border-[#F5B8C8]"
               />
               <button
                 type="submit"
                 aria-label="Subscribe to newsletter"
-                className="bg-[#FFF7F8] text-[#2B161C] px-4 py-2.5 rounded-r-full hover:bg-[#F5D0D8] transition-colors"
+                className="bg-[#FFF7F8] text-[#2B161C] px-3 py-2 rounded-r-[6px] hover:bg-[#F5D0D8] transition-colors cursor-pointer"
               >
                 <ArrowRight className="w-4 h-4" />
               </button>
@@ -131,14 +201,30 @@ export function Footer() {
       </div>
 
       {/* Bottom Legal Bar */}
-      <div className="border-t border-white/10">
-        <div className="max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#8E8279]">
-          <p>© {new Date().getFullYear()} LXFX Cosmetics. All rights reserved.</p>
-          <div className="flex items-center gap-4">
-            <span>Privacy Policy</span>
+      <div className="relative z-10 border-t border-white/10">
+        <div className="max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#A89A8E]">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3">
+            <p>© {new Date().getFullYear()} LXFX Cosmetics. All rights reserved.</p>
+            <span className="hidden sm:inline">|</span>
+            <Link href="/privacy-policy" className="hover:text-white">
+              Privacy Policy
+            </Link>
             <span>|</span>
-            <span>Terms & Conditions</span>
+            <Link href="/terms-and-conditions" className="hover:text-white">
+              Terms &amp; Conditions
+            </Link>
           </div>
+          <p className="text-[11px] text-[#D3C3C8]">
+            Developed by :{" "}
+            <a
+              href="https://coimbatore.ai/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#F5B8C8] hover:text-white transition-colors underline underline-offset-2"
+            >
+              coimbatore.ai
+            </a>
+          </p>
         </div>
       </div>
     </footer>

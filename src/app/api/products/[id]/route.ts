@@ -29,23 +29,40 @@ export async function PATCH(
   const { id } = await context.params;
   const body = await req.json();
 
-  const data: Record<string, unknown> = {};
+  const data: Record<string, unknown> = { updatedBy: session.email };
   if (body.name !== undefined) data.name = body.name;
   if (body.subtitle !== undefined) data.subtitle = body.subtitle;
   if (body.category !== undefined) data.category = body.category;
   if (body.size !== undefined) data.size = body.size;
-  if (body.price !== undefined) data.price = Number(body.price);
   if (body.mrp !== undefined) data.mrp = Number(body.mrp);
+  if (body.price !== undefined) data.price = Number(body.price);
+  if (body.discountType !== undefined) data.discountType = body.discountType === "FIXED" ? "FIXED" : "PERCENT";
+  if (body.discountValue !== undefined) data.discountValue = Math.max(0, Number(body.discountValue));
+  if (body.discountActive !== undefined) data.discountActive = Boolean(body.discountActive);
+  if (body.discountStart !== undefined) data.discountStart = body.discountStart ? new Date(body.discountStart) : null;
+  if (body.discountEnd !== undefined) data.discountEnd = body.discountEnd ? new Date(body.discountEnd) : null;
   if (body.stock !== undefined) data.stock = Number(body.stock);
   if (body.isBestSeller !== undefined) data.isBestSeller = Boolean(body.isBestSeller);
+  if (body.isNewArrival !== undefined) data.isNewArrival = Boolean(body.isNewArrival);
+  if (body.badgeLabel !== undefined) data.badgeLabel = body.badgeLabel?.trim() || null;
   if (body.isArchived !== undefined) data.isArchived = Boolean(body.isArchived);
   if (body.image !== undefined) data.image = body.image;
   if (body.description !== undefined) data.description = body.description;
   if (body.howToUse !== undefined) data.howToUse = body.howToUse;
+  if (body.usageRoutine !== undefined) data.usageRoutine = body.usageRoutine;
   if (body.whenToUse !== undefined) data.whenToUse = body.whenToUse;
   if (body.precautions !== undefined) data.precautions = body.precautions;
   if (body.claims !== undefined) data.claimsJson = JSON.stringify(body.claims);
+  if (body.benefits !== undefined) data.benefitsJson = JSON.stringify(body.benefits);
   if (body.ingredients !== undefined) data.ingredientsJson = JSON.stringify(body.ingredients);
+  if (body.variants !== undefined) data.variantsJson = JSON.stringify(body.variants);
+
+  if (typeof data.price === "number" && typeof data.mrp === "number" && data.price > data.mrp) {
+    return NextResponse.json(
+      { error: "Discounted selling price cannot exceed MRP / base price" },
+      { status: 400 }
+    );
+  }
 
   const updated = await prisma.product.update({ where: { id }, data });
   revalidateTag("products");

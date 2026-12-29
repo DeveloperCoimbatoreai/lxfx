@@ -25,7 +25,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 bg-[#2B161C] text-[#FFF7F8] text-xs font-medium px-4 py-3 rounded-full shadow-xl border border-white/10"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-[130] bg-[#2B161C]/75 backdrop-blur-xl text-[#FFF7F8] text-xs font-medium px-5 py-3 rounded-[10px] shadow-[0_12px_32px_rgba(43,22,28,0.22)] border border-white/25 whitespace-nowrap"
         >
           {toast}
         </div>

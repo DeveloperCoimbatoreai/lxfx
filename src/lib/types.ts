@@ -5,6 +5,9 @@ export interface ProductVariant {
   price: number;
   mrp: number;
   size: string;
+  ml?: number;
+  sku?: string;
+  stock?: number;
 }
 
 export interface ProductIngredient {
@@ -29,11 +32,18 @@ export interface ProductDTO {
   variants: ProductVariant[];
   price: number;
   mrp: number;
+  discountType: "PERCENT" | "FIXED";
+  discountValue: number;
+  discountActive: boolean;
+  discountStart: string | null;
+  discountEnd: string | null;
   discountPercent: number;
   rating: number;
   reviewCount: number;
   stock: number;
   isBestSeller: boolean;
+  isNewArrival: boolean;
+  badgeLabel: string | null;
   isCombo: boolean;
   isArchived: boolean;
   image: string;
@@ -46,9 +56,12 @@ export interface ProductDTO {
   ingredients: ProductIngredient[];
   benefits: string[];
   howToUse: string;
+  usageRoutine: string | null;
   whenToUse: string;
   precautions: string | null;
   comboItems: ComboItem[];
+  updatedBy?: string | null;
+  updatedAt?: string;
 }
 
 function safeParse<T>(json: string | null | undefined, fallback: T): T {
@@ -73,15 +86,22 @@ export function serializeProduct(p: PrismaProduct): ProductDTO {
     subCategory: p.subCategory,
     size: p.size,
     variants: safeParse<ProductVariant[]>(p.variantsJson, [
-      { label: p.size, price: p.price, mrp: p.mrp, size: p.size },
+      { label: p.size, price: p.price, mrp: p.mrp, size: p.size, stock: p.stock },
     ]),
     price: p.price,
     mrp: p.mrp,
+    discountType: p.discountType === "FIXED" ? "FIXED" : "PERCENT",
+    discountValue: p.discountValue ?? 0,
+    discountActive: Boolean(p.discountActive),
+    discountStart: p.discountStart ? p.discountStart.toISOString() : null,
+    discountEnd: p.discountEnd ? p.discountEnd.toISOString() : null,
     discountPercent,
     rating: p.rating,
     reviewCount: p.reviewCount,
     stock: p.stock,
     isBestSeller: p.isBestSeller,
+    isNewArrival: Boolean(p.isNewArrival),
+    badgeLabel: p.badgeLabel ?? null,
     isCombo: p.isCombo,
     isArchived: p.isArchived,
     image: p.image,
@@ -94,9 +114,12 @@ export function serializeProduct(p: PrismaProduct): ProductDTO {
     ingredients: safeParse<ProductIngredient[]>(p.ingredientsJson, []),
     benefits: safeParse<string[]>(p.benefitsJson, []),
     howToUse: p.howToUse,
+    usageRoutine: p.usageRoutine ?? null,
     whenToUse: p.whenToUse,
     precautions: p.precautions,
     comboItems: safeParse<ComboItem[]>(p.comboItemsJson, []),
+    updatedBy: p.updatedBy ?? null,
+    updatedAt: p.updatedAt ? p.updatedAt.toISOString() : undefined,
   };
 }
 

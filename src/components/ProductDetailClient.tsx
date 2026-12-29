@@ -81,7 +81,7 @@ export function ProductDetailClient({
             {[
               { icon: Leaf, label: "Clean Formula" },
               { icon: FlaskConical, label: "Clinically Tested" },
-              { icon: Truck, label: "Free Ship ₹999+" },
+              { icon: Truck, label: "Pan-India Delivery" },
               { icon: ShieldCheck, label: "100% Authentic" },
             ].map((item) => {
               const Icon = item.icon;
@@ -166,7 +166,7 @@ export function ProductDetailClient({
               )}
             </div>
             <p className="text-[11px] text-[#8A626D] mt-1">
-              Inclusive of all taxes • Free shipping on orders above ₹999
+              Inclusive of all taxes • Shipping calculated by PIN code at checkout
             </p>
           </div>
 
