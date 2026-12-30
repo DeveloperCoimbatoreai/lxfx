@@ -15,7 +15,7 @@ const CATEGORIES = [
   "Lip & Wellness",
   "Hair Care",
   "Face Care Combos",
-  "Hair Combos",
+  "Hair Care Combos",
 ];
 
 const SKIN_CONCERNS = [
@@ -47,17 +47,30 @@ const CLAIMS = [
 
 const SKIN_HAIR_TYPES = ["Oily", "Dry", "Combination", "Normal", "Sensitive", "All Hair Types"];
 
+export interface RefineOptionsConfig {
+  skinConcerns: string[];
+  hairConcerns: string[];
+  skinTypes: string[];
+  claims: string[];
+}
+
 export function CollectionsClient({
   initialProducts,
   initialCategory,
   initialConcern,
   initialQuery,
+  refineOptions,
 }: {
   initialProducts: ProductDTO[];
   initialCategory: string;
   initialConcern: string;
   initialQuery: string;
+  refineOptions?: RefineOptionsConfig;
 }) {
+  const skinConcernsList = refineOptions?.skinConcerns?.length ? refineOptions.skinConcerns : SKIN_CONCERNS;
+  const hairConcernsList = refineOptions?.hairConcerns?.length ? refineOptions.hairConcerns : HAIR_CONCERNS;
+  const skinTypesList = refineOptions?.skinTypes?.length ? refineOptions.skinTypes : SKIN_HAIR_TYPES;
+  const claimsList = refineOptions?.claims?.length ? refineOptions.claims : CLAIMS;
   const vm = useCollectionsViewModel(
     initialProducts,
     initialCategory,
@@ -177,7 +190,7 @@ export function CollectionsClient({
               <div>
                 <h3 className="text-xs font-semibold text-[#2C2623] mb-2">Skin Concerns</h3>
                 <div className="flex flex-wrap gap-1.5">
-                  {SKIN_CONCERNS.map((c) => {
+                  {skinConcernsList.map((c) => {
                     const selected = vm.concerns.some((x) => x.toLowerCase() === c.toLowerCase());
                     return (
                       <button
@@ -201,7 +214,7 @@ export function CollectionsClient({
               <div>
                 <h3 className="text-xs font-semibold text-[#2C2623] mb-2">Hair &amp; Scalp Concerns</h3>
                 <div className="flex flex-wrap gap-1.5">
-                  {HAIR_CONCERNS.map((c) => {
+                  {hairConcernsList.map((c) => {
                     const selected = vm.concerns.some((x) => x.toLowerCase() === c.toLowerCase());
                     return (
                       <button
@@ -225,7 +238,7 @@ export function CollectionsClient({
               <div>
                 <h3 className="text-xs font-semibold text-[#2C2623] mb-2">Skin / Hair Type</h3>
                 <div className="flex flex-wrap gap-1.5">
-                  {SKIN_HAIR_TYPES.map((t) => {
+                  {skinTypesList.map((t) => {
                     const selected = vm.skinTypes.includes(t);
                     return (
                       <button
@@ -249,7 +262,7 @@ export function CollectionsClient({
               <div>
                 <h3 className="text-xs font-semibold text-[#2C2623] mb-2">Formulation Claims</h3>
                 <div className="space-y-1.5">
-                  {CLAIMS.map((cl) => (
+                  {claimsList.map((cl) => (
                     <label
                       key={cl}
                       className="flex items-center gap-2 text-xs text-[#593A43] cursor-pointer"

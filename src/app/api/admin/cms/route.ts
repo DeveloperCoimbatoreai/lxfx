@@ -38,6 +38,7 @@ export async function POST(req: Request) {
     },
   });
   revalidatePath("/");
+  revalidatePath("/collections");
   return NextResponse.json({ item }, { status: 201 });
 }
 

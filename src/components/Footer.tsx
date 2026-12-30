@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, MapPin, Mail, Phone, Clock } from "lucide-react";
 import { ScrollReveal } from "./ScrollReveal";
+import { BrandLogo } from "./BrandLogo";
 
 export function Footer() {
   const [email, setEmail] = useState("");
@@ -41,13 +42,8 @@ export function Footer() {
       <div className="relative z-10 max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
         {/* About Us & Social Media */}
         <ScrollReveal delayMs={0} className="lg:col-span-3 space-y-3">
-          <Link href="/" className="inline-flex flex-col leading-none">
-            <span className="font-editorial text-3xl tracking-[0.15em] text-[#FFF7F8]">
-              LXFX
-            </span>
-            <span className="text-[9px] tracking-[0.34em] text-[#A89A8E] uppercase mt-1">
-              COSMETICS
-            </span>
+          <Link href="/" className="inline-flex">
+            <BrandLogo variant="light" size="md" />
           </Link>
           <p className="text-xs text-[#D3C3C8] leading-relaxed">
             Since 2013, LXFX Cosmetics has been manufacturing a wide range of premium skin and hair care products. Every formulation incorporates the finest ingredients, prioritizing both efficacy and the well-being of our customers.
@@ -58,7 +54,15 @@ export function Footer() {
             <p className="text-[10px] uppercase tracking-[0.18em] text-[#F5B8C8] font-semibold mb-2.5">
               Keep In Touch
             </p>
-            <div className="flex items-center gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <a
+                href="https://www.instagram.com/lxfxcosmetics?fqnt=MW0wdXJjaTVuaDhqZQ=="
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-[6px] bg-white/10 hover:bg-white/20 text-white transition-colors"
+              >
+                Instagram
+              </a>
               <a
                 href="https://www.facebook.com/luxfxcosmetics/"
                 target="_blank"
@@ -152,12 +156,12 @@ export function Footer() {
             <p className="flex items-start gap-2">
               <MapPin className="w-4 h-4 text-[#F5B8C8] shrink-0 mt-0.5" />
               <span>
-                56, Raja Annamalai Road, Saibaba Colony, Coimbatore, Tamil Nadu - 641011
+                21/C, Mettupalayam Road, Peons Colony, Kavundampalayam, Coimbatore - 641030
               </span>
             </p>
             <p className="flex items-start gap-2">
               <Mail className="w-4 h-4 text-[#F5B8C8] shrink-0 mt-0.5" />
-              <span>contact@lxfxcosmetics.com, info@lxfxcosmetics.com</span>
+              <span>lxfxcosmetics@gmail.com</span>
             </p>
             <p className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-[#F5B8C8] shrink-0" />

@@ -8,14 +8,33 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   name         String
   passwordHash String
-  role         String   @default("CUSTOMER") // "CUSTOMER" | "ADMIN"
+  role         String    @default("CUSTOMER") // "CUSTOMER" | "ADMIN"
   phone        String?
-  createdAt    DateTime @default(now())
+  avatar       String?
+  notifyOrders Boolean   @default(true)
+  notifyOffers Boolean   @default(true)
+  createdAt    DateTime  @default(now())
   orders       Order[]
+  addresses    Address[]
+}
+
+model Address {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label       String   @default("Home")
+  fullName    String
+  phone       String
+  addressLine String
+  city        String
+  state       String
+  pinCode     String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
 }
 
 model Product {
@@ -146,6 +165,9 @@ model Offer {
   discountType  String    @default("PERCENT") // "PERCENT" | "FIXED"
   discountValue Int       @default(0)
   bundleRule    String?
+  targetScope   String    @default("ALL")     // "ALL" | "CATEGORY" | "PRODUCT"
+  targetValue   String?                       // Category name or Product ID/name
+  freebieText   String?                       // e.g. "Free Lip Balm Lite Vanilla (15g)"
   startDate     DateTime?
   endDate       DateTime?
   isActive      Boolean   @default(true)

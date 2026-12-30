@@ -20,6 +20,9 @@ import {
   Eye,
   EyeOff,
   Upload,
+  LayoutGrid,
+  List,
+  Users,
 } from "lucide-react";
 import type { ProductDTO, ProductVariant } from "@/lib/types";
 import { formatINR } from "@/lib/types";
@@ -49,14 +52,39 @@ interface OrderRecord {
   items: { id: string; name: string; size: string; price: number; quantity: number }[];
 }
 
+interface AdminUserRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  avatar: string | null;
+  role: string;
+  createdAt: string;
+  orders: {
+    id: string;
+    orderNumber: string;
+    status: string;
+    total: number;
+    createdAt: string;
+    items: { id: string; name: string; size: string; quantity: number; price: number }[];
+  }[];
+}
+
 type AdminTab =
   | "overview"
   | "products"
   | "orders"
+  | "users"
+  | "refineby"
   | "homepage"
   | "cms"
   | "promotions"
   | "reviews";
+
+const REFINE_SKIN_CONCERNS = ["Acne", "Pigmentation", "Tanning", "Dryness", "Dullness", "Dark spots", "Sun protection", "Blackheads"];
+const REFINE_HAIR_CONCERNS = ["Hair fall", "Frizz", "Dandruff", "Weak roots", "Scalp buildup"];
+const REFINE_SKIN_HAIR_TYPES = ["Oily", "Dry", "Combination", "Normal", "Sensitive", "All Hair Types"];
+const REFINE_CLAIMS = ["Clinically tested", "Sulphate-free", "Silicones-free", "Paraben-free", "pH Balanced"];
 
 const ORDER_STATUSES = ["Pending", "Packed", "Shipped", "Delivered", "Cancelled"];
 
@@ -69,6 +97,7 @@ export function AdminDashboardClient({
   initialOffers,
   initialCoupons,
   initialReviews,
+  initialUsers = [],
 }: {
   adminEmail: string;
   initialProducts: ProductDTO[];
@@ -78,6 +107,7 @@ export function AdminDashboardClient({
   initialOffers: OfferDTO[];
   initialCoupons: CouponDTO[];
   initialReviews: ReviewDTO[];
+  initialUsers?: AdminUserRecord[];
 }) {
   const { showToast } = useStore();
   const vm = useAdminViewModel({
@@ -91,7 +121,42 @@ export function AdminDashboardClient({
 
   const [tab, setTab] = useState<AdminTab>("overview");
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
+  const [ordersView, setOrdersView] = useState<"list" | "card">("list");
   const [productQuery, setProductQuery] = useState("");
+
+  // Dedicated Refine By (Multi-Select) Global Manager State
+  const initialRefineCms = initialCmsItems.find((c) => c.key === "refine_by_filters");
+  const parsedRefine = (() => {
+    try {
+      return initialRefineCms ? JSON.parse(initialRefineCms.body) : null;
+    } catch {
+      return null;
+    }
+  })();
+  const [refineConfig, setRefineConfig] = useState({
+    skinConcerns: (parsedRefine?.skinConcerns as string[]) || REFINE_SKIN_CONCERNS,
+    hairConcerns: (parsedRefine?.hairConcerns as string[]) || REFINE_HAIR_CONCERNS,
+    skinTypes: (parsedRefine?.skinTypes as string[]) || REFINE_SKIN_HAIR_TYPES,
+    claims: (parsedRefine?.claims as string[]) || REFINE_CLAIMS,
+  });
+  const [refineInputs, setRefineInputs] = useState({
+    skinConcerns: "",
+    hairConcerns: "",
+    skinTypes: "",
+    claims: "",
+  });
+
+  async function persistRefineConfig(next: typeof refineConfig) {
+    setRefineConfig(next);
+    const saved = await vm.saveCmsItem({
+      key: "refine_by_filters",
+      category: "FILTERS",
+      title: "Refine By (Multi-Select) Filters",
+      body: JSON.stringify(next),
+      status: "PUBLISHED",
+    });
+    if (saved) showToast("Refine By filters updated live");
+  }
 
   // Product Form Modal State
   const [editingProduct, setEditingProduct] = useState<ProductDTO | null>(null);
@@ -111,6 +176,11 @@ export function AdminDashboardClient({
     badgeLabel: "",
     image: "/images/products/hyaluronic-serum.jpg",
     description: "",
+    skinHairTypesText: "All Skin Types",
+    suitableFor: "18 and above",
+    concernsText: "Dryness, Dullness",
+    claimsList: ["Clinically tested"] as string[],
+    ingredientsText: "Hyaluronic Acid: Attracts and retains moisture",
     whenToUse: "AM & PM daily",
     benefitsText: "",
     usageRoutine: "",
@@ -173,6 +243,19 @@ export function AdminDashboardClient({
     discountType: "PERCENT",
     discountValue: 15,
     bundleRule: "",
+    targetScope: "ALL",
+    targetValue: "",
+    freebieText: "",
+  });
+  const [footerForm, setFooterForm] = useState({
+    about:
+      "Since 2013, LXFX Cosmetics has been manufacturing a wide range of premium skin and hair care products.",
+    address:
+      "21/C, Mettupalayam Road, Peons Colony, Kavundampalayam, Coimbatore - 641030",
+    email: "lxfxcosmetics@gmail.com",
+    phone: "+91-9626555770",
+    hours: "Mon – Sat: 8:00 AM – 4:00 PM | Sunday: Closed",
+    instagram: "https://www.instagram.com/lxfxcosmetics?fqnt=MW0wdXJjaTVuaDhqZQ==",
   });
   const [newCoupon, setNewCoupon] = useState({
     code: "",
@@ -228,6 +311,11 @@ export function AdminDashboardClient({
       badgeLabel: "",
       image: "/images/products/hyaluronic-serum.jpg",
       description: "",
+      skinHairTypesText: "All Skin Types",
+      suitableFor: "18 and above",
+      concernsText: "Dryness, Dullness",
+      claimsList: ["Clinically tested"],
+      ingredientsText: "Hyaluronic Acid: Attracts and retains moisture",
       whenToUse: "AM & PM daily",
       benefitsText: "Deep hydration\nBarrier support",
       usageRoutine: "Step 1: Cleanse\nStep 2: Apply 2–3 drops\nStep 3: Moisturize & SPF",
@@ -257,6 +345,11 @@ export function AdminDashboardClient({
       badgeLabel: p.badgeLabel || "",
       image: p.image,
       description: p.description,
+      skinHairTypesText: p.skinHairTypes.join(", "),
+      suitableFor: p.suitableFor || "18 and above",
+      concernsText: p.concerns.join(", "),
+      claimsList: p.claims.length > 0 ? p.claims : ["Clinically tested"],
+      ingredientsText: p.ingredients.map((i) => `${i.name}: ${i.role}`).join("\n"),
       whenToUse: p.whenToUse,
       benefitsText: p.benefits.join("\n"),
       usageRoutine: p.usageRoutine || "",
@@ -285,10 +378,14 @@ export function AdminDashboardClient({
       return;
     }
 
+    const cleanVariants = pForm.variants.filter(
+      (v) => v.size.trim().length > 0 && Number(v.price) > 0
+    );
+
     const payload = {
       name: pForm.name,
       category: pForm.category,
-      size: pForm.variants[0]?.size || pForm.size,
+      size: cleanVariants[0]?.size || pForm.size,
       mrp: pForm.mrp,
       price: finalPrice,
       discountType: pForm.discountType,
@@ -300,6 +397,25 @@ export function AdminDashboardClient({
       badgeLabel: pForm.badgeLabel || null,
       image: pForm.image,
       description: pForm.description,
+      skinHairTypes: pForm.skinHairTypesText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      suitableFor: pForm.suitableFor.trim() || "18 and above",
+      concerns: pForm.concernsText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      claims: pForm.claimsList,
+      ingredients: pForm.ingredientsText
+        .split("\n")
+        .map((line) => {
+          const [name, ...rest] = line.split(":");
+          return name?.trim()
+            ? { name: name.trim(), role: rest.join(":").trim() || "Active ingredient" }
+            : null;
+        })
+        .filter(Boolean),
       whenToUse: pForm.whenToUse,
       benefits: pForm.benefitsText
         .split("\n")
@@ -307,7 +423,10 @@ export function AdminDashboardClient({
         .filter(Boolean),
       usageRoutine: pForm.usageRoutine,
       howToUse: pForm.howToUse || pForm.usageRoutine,
-      variants: pForm.variants,
+      variants:
+        cleanVariants.length > 0
+          ? cleanVariants
+          : [{ label: pForm.size, size: pForm.size, mrp: pForm.mrp, price: finalPrice, stock: pForm.stock }],
     };
 
     const url = editingProduct ? `/api/products/${editingProduct.id}` : "/api/products";
@@ -351,6 +470,8 @@ export function AdminDashboardClient({
     { id: "overview", label: "Overview", icon: TrendingUp },
     { id: "products", label: "Products & ml", icon: Package },
     { id: "orders", label: "Orders", icon: ShoppingBag },
+    { id: "users", label: `Users (${initialUsers.length})`, icon: Users },
+    { id: "refineby", label: "Refine By", icon: Tag },
     { id: "homepage", label: "Homepage", icon: Layout },
     { id: "cms", label: "Website CMS", icon: FileText },
     { id: "promotions", label: "Offers & Coupons", icon: Tag },
@@ -515,50 +636,339 @@ export function AdminDashboardClient({
 
         {/* ================= ORDERS TAB ================= */}
         {tab === "orders" && (
-          <div className="bg-white border border-[#F5D0D8] rounded-[10px] overflow-x-auto mt-2">
+          <div className="space-y-4 mt-2">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-[#6D4C55]">
+                Showing {orders.length} orders with itemized products &amp; quantities
+              </p>
+              <div className="inline-flex rounded-[8px] border border-[#F5D0D8] bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setOrdersView("list")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer transition-colors ${
+                    ordersView === "list"
+                      ? "bg-[#2B161C] text-white"
+                      : "text-[#543740] hover:bg-[#FFF0F3]"
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" /> List
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOrdersView("card")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer transition-colors ${
+                    ordersView === "card"
+                      ? "bg-[#2B161C] text-white"
+                      : "text-[#543740] hover:bg-[#FFF0F3]"
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" /> Cards
+                </button>
+              </div>
+            </div>
+
             {orders.length === 0 ? (
-              <p className="p-8 text-center text-xs text-[#6D4C55]">No orders yet.</p>
-            ) : (
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#FFF0F3] text-[#543740] border-b border-[#F5D0D8]">
-                  <tr>
-                    <th className="p-3">Order #</th>
-                    <th className="p-3">Customer</th>
-                    <th className="p-3">PIN / City</th>
-                    <th className="p-3">Total</th>
-                    <th className="p-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#FCE8EE]">
-                  {orders.map((o) => (
-                    <tr key={o.id}>
-                      <td className="p-3 font-semibold">{o.orderNumber}</td>
-                      <td className="p-3">
-                        {o.customerName}
-                        <div className="text-[10px] text-[#8A626D]">{o.customerPhone}</div>
-                      </td>
-                      <td className="p-3">
-                        {o.city} ({o.pinCode})
-                      </td>
-                      <td className="p-3 font-semibold">{formatINR(o.total)}</td>
-                      <td className="p-3">
-                        <select
-                          value={o.status}
-                          onChange={(e) => updateOrderStatus(o.id, e.target.value)}
-                          className="px-2.5 py-1.5 rounded-[6px] border border-[#F5D0D8] bg-[#FFF7F8] text-xs"
-                        >
-                          {ORDER_STATUSES.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
+              <div className="bg-white border border-[#F5D0D8] rounded-[10px] p-8 text-center text-xs text-[#6D4C55]">
+                No orders yet.
+              </div>
+            ) : ordersView === "list" ? (
+              <div className="bg-white border border-[#F5D0D8] rounded-[10px] overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#FFF0F3] text-[#543740] border-b border-[#F5D0D8]">
+                    <tr>
+                      <th className="p-3">Order #</th>
+                      <th className="p-3">Customer</th>
+                      <th className="p-3">Ordered Products &amp; Qty</th>
+                      <th className="p-3">PIN / City</th>
+                      <th className="p-3">Total</th>
+                      <th className="p-3">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#FCE8EE]">
+                    {orders.map((o) => (
+                      <tr key={o.id} className="align-top">
+                        <td className="p-3 font-semibold whitespace-nowrap">{o.orderNumber}</td>
+                        <td className="p-3">
+                          {o.customerName}
+                          <div className="text-[10px] text-[#8A626D]">{o.customerPhone}</div>
+                        </td>
+                        <td className="p-3">
+                          <ul className="space-y-1">
+                            {o.items.map((item) => (
+                              <li key={item.id} className="text-[11px] text-[#2B161C]">
+                                <span className="font-medium">{item.name}</span>{" "}
+                                <span className="text-[#8A626D]">({item.size})</span>{" "}
+                                <span className="inline-block px-1.5 py-0.5 rounded bg-[#FFF0F3] text-[#B85D76] font-semibold">
+                                  × {item.quantity}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                        <td className="p-3 whitespace-nowrap">
+                          {o.city} ({o.pinCode})
+                        </td>
+                        <td className="p-3 font-semibold whitespace-nowrap">{formatINR(o.total)}</td>
+                        <td className="p-3">
+                          <select
+                            value={o.status}
+                            onChange={(e) => updateOrderStatus(o.id, e.target.value)}
+                            className="px-2.5 py-1.5 rounded-[6px] border border-[#F5D0D8] bg-[#FFF7F8] text-xs"
+                          >
+                            {ORDER_STATUSES.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {orders.map((o) => (
+                  <div
+                    key={o.id}
+                    className="bg-white border border-[#F5D0D8] rounded-[10px] p-5 flex flex-col justify-between gap-4 shadow-xs"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-sm text-[#2B161C]">{o.orderNumber}</p>
+                          <p className="text-xs text-[#6D4C55] mt-0.5">
+                            {o.customerName} • {o.customerPhone}
+                          </p>
+                          <p className="text-[11px] text-[#8A626D]">
+                            {o.city}, {o.state} ({o.pinCode})
+                          </p>
+                        </div>
+                        <span className="font-editorial text-lg font-semibold text-[#2B161C]">
+                          {formatINR(o.total)}
+                        </span>
+                      </div>
+
+                      <div className="bg-[#FFF7F8] border border-[#FCE8EE] rounded-[8px] p-3 space-y-1.5">
+                        <p className="text-[10px] uppercase tracking-wider font-semibold text-[#B85D76]">
+                          Ordered Items ({o.items.reduce((s, i) => s + i.quantity, 0)} qty)
+                        </p>
+                        {o.items.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2 text-xs"
+                          >
+                            <span className="text-[#2B161C] truncate">
+                              {item.name} <span className="text-[#8A626D]">({item.size})</span>
+                            </span>
+                            <span className="font-semibold text-[#B85D76] shrink-0">
+                              × {item.quantity}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#FCE8EE]">
+                      <span className="text-[10px] uppercase tracking-wider text-[#8A626D]">
+                        Fulfillment
+                      </span>
+                      <select
+                        value={o.status}
+                        onChange={(e) => updateOrderStatus(o.id, e.target.value)}
+                        className="px-2.5 py-1.5 rounded-[6px] border border-[#F5D0D8] bg-[#FFF7F8] text-xs font-medium"
+                      >
+                        {ORDER_STATUSES.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
+          </div>
+        )}
+
+        {/* ================= USERS & PURCHASED LIST TAB ================= */}
+        {tab === "users" && (
+          <div className="space-y-4 mt-2">
+            <div className="bg-white border border-[#F5D0D8] rounded-[10px] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-[#B85D76]">
+                  REGISTERED CUSTOMERS
+                </p>
+                <p className="font-editorial text-2xl text-[#2B161C]">
+                  {initialUsers.length} Total Users
+                </p>
+              </div>
+              <p className="text-xs text-[#6D4C55]">
+                Showing registered accounts &amp; their complete purchased product lists
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {initialUsers.map((u) => {
+                const purchasedItems = u.orders.flatMap((o) => o.items);
+                const totalQty = purchasedItems.reduce((s, i) => s + i.quantity, 0);
+                const totalSpent = u.orders
+                  .filter((o) => o.status !== "Cancelled")
+                  .reduce((s, o) => s + o.total, 0);
+                return (
+                  <div
+                    key={u.id}
+                    className="bg-white border border-[#F5D0D8] rounded-[10px] p-5 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-[#FFF0F3] border border-[#F5D0D8] overflow-hidden flex items-center justify-center shrink-0">
+                          {u.avatar ? (
+                            <img src={u.avatar} alt={u.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <Users className="w-4 h-4 text-[#B85D76]" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-sm text-[#2B161C]">{u.name}</p>
+                          <p className="text-[11px] text-[#6D4C55]">
+                            {u.email} {u.phone ? `• ${u.phone}` : ""}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-[10px] bg-[#FFF0F3] text-[#B85D76] text-[10px] font-semibold">
+                        {u.role}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-center bg-[#FFF7F8] rounded-[8px] p-2.5 border border-[#FCE8EE] text-xs">
+                      <div>
+                        <p className="text-[10px] text-[#8A626D]">Orders</p>
+                        <p className="font-bold text-[#2B161C]">{u.orders.length}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-[#8A626D]">Items</p>
+                        <p className="font-bold text-[#2B161C]">{totalQty}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-[#8A626D]">Spent</p>
+                        <p className="font-bold text-[#2B161C]">{formatINR(totalSpent)}</p>
+                      </div>
+                    </div>
+
+                    {purchasedItems.length > 0 ? (
+                      <div className="space-y-1">
+                        <p className="text-[10px] uppercase tracking-wider font-semibold text-[#B85D76]">
+                          Purchased Products
+                        </p>
+                        <ul className="space-y-1 text-xs text-[#543740]">
+                          {purchasedItems.slice(0, 6).map((item) => (
+                            <li key={item.id} className="flex justify-between gap-2">
+                              <span className="truncate">
+                                {item.name} ({item.size})
+                              </span>
+                              <span className="font-semibold text-[#B85D76] shrink-0">
+                                × {item.quantity}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-[#8A626D]">No purchases yet.</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ================= REFINE BY (MULTI-SELECT) MANAGER TAB ================= */}
+        {tab === "refineby" && (
+          <div className="space-y-4 mt-2">
+            <div className="bg-white border border-[#F5D0D8] rounded-[10px] p-5">
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-[#B85D76]">
+                COLLECTIONS SIDEBAR FILTERS
+              </p>
+              <h2 className="font-editorial text-2xl text-[#2B161C]">
+                Manage Refine By (Multi-Select) Options
+              </h2>
+              <p className="text-xs text-[#6D4C55] mt-1">
+                Add or remove filter tags below — changes sync live to the Collections page sidebar.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(
+                [
+                  { key: "skinConcerns", label: "Skin Concerns", placeholder: "e.g. Redness" },
+                  { key: "hairConcerns", label: "Hair & Scalp Concerns", placeholder: "e.g. Split ends" },
+                  { key: "skinTypes", label: "Skin / Hair Type", placeholder: "e.g. Curly Hair" },
+                  { key: "claims", label: "Formulation Claims", placeholder: "e.g. Vegan" },
+                ] as const
+              ).map((group) => (
+                <div
+                  key={group.key}
+                  className="bg-white border border-[#F5D0D8] rounded-[10px] p-5 space-y-3"
+                >
+                  <h3 className="font-semibold text-sm text-[#2B161C]">{group.label}</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {refineConfig[group.key].map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] bg-[#FFF0F3] border border-[#F5D0D8] text-xs font-medium text-[#2B161C]"
+                      >
+                        {item}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            persistRefineConfig({
+                              ...refineConfig,
+                              [group.key]: refineConfig[group.key].filter((x) => x !== item),
+                            })
+                          }
+                          aria-label={`Remove ${item}`}
+                          className="text-[#B85D76] hover:text-red-600 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const val = refineInputs[group.key].trim();
+                      if (!val || refineConfig[group.key].includes(val)) return;
+                      persistRefineConfig({
+                        ...refineConfig,
+                        [group.key]: [...refineConfig[group.key], val],
+                      });
+                      setRefineInputs((prev) => ({ ...prev, [group.key]: "" }));
+                    }}
+                    className="flex gap-2 pt-1"
+                  >
+                    <input
+                      value={refineInputs[group.key]}
+                      onChange={(e) =>
+                        setRefineInputs((prev) => ({ ...prev, [group.key]: e.target.value }))
+                      }
+                      placeholder={group.placeholder}
+                      className="flex-1 px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
+                    />
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-[6px] bg-[#2B161C] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      + Add
+                    </button>
+                  </form>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -680,24 +1090,34 @@ export function AdminDashboardClient({
                   key={b.id}
                   className="bg-white border border-[#F5D0D8] rounded-[10px] p-4 flex items-center justify-between gap-4"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-[10px] bg-[#FFF0F3] text-[#B85D76] text-[10px] font-semibold">
-                        {b.sectionKey} • #{b.sortOrder}
-                      </span>
-                      <span className="text-[10px] text-[#8A626D]">
-                        {b.status} • Updated by {b.updatedBy || "admin"}
-                      </span>
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    {b.image && (
+                      <img
+                        src={b.image}
+                        alt={b.title}
+                        className="w-16 h-12 rounded-[6px] object-cover border border-[#F5D0D8] shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded-[10px] bg-[#FFF0F3] text-[#B85D76] text-[10px] font-semibold">
+                          {b.sectionKey} • #{b.sortOrder}
+                        </span>
+                        <span className="text-[10px] text-[#8A626D]">
+                          {b.status} • Updated by {b.updatedBy || "admin"}
+                        </span>
+                      </div>
+                      <h3 className="font-editorial text-lg mt-1 truncate">{b.title}</h3>
+                      {b.subtitle && <p className="text-xs text-[#6D4C55] truncate">{b.subtitle}</p>}
                     </div>
-                    <h3 className="font-editorial text-lg mt-1">{b.title}</h3>
-                    {b.subtitle && <p className="text-xs text-[#6D4C55]">{b.subtitle}</p>}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <label
-                      className="p-2 rounded-[6px] bg-[#FFF0F3] hover:bg-[#FFE0E6] text-[#2B161C] cursor-pointer"
-                      title="Upload / Replace image"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#FFF0F3] hover:bg-[#FFE0E6] border border-[#F5D0D8] text-[11px] font-semibold text-[#2B161C] cursor-pointer"
+                      title="Upload / Replace slide image"
                     >
-                      <Upload className="w-4 h-4" />
+                      <Upload className="w-3.5 h-3.5" />
+                      {uploadingField === `homepage-${b.id}` ? "..." : "Replace Image"}
                       <input
                         type="file"
                         accept="image/*"
@@ -742,7 +1162,93 @@ export function AdminDashboardClient({
 
         {/* ================= WEBSITE CMS TAB ================= */}
         {tab === "cms" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
+          <div className="space-y-6 mt-2">
+            {/* Dedicated Footer & Contact Management Panel */}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const saved = await vm.saveCmsItem({
+                  key: "footer_contact",
+                  category: "FOOTER",
+                  title: "Footer & Contact Details",
+                  body: `${footerForm.about}\nAddress: ${footerForm.address}\nEmail: ${footerForm.email}\nPhone: ${footerForm.phone}\nHours: ${footerForm.hours}\nInstagram: ${footerForm.instagram}`,
+                  status: "PUBLISHED",
+                });
+                if (saved) showToast("Footer & Contact settings updated");
+              }}
+              className="bg-white border border-[#F5D0D8] rounded-[10px] p-5 space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-[#FCE8EE] pb-3">
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider font-semibold text-[#B85D76]">
+                    FOOTER MANAGEMENT
+                  </p>
+                  <h2 className="font-editorial text-xl text-[#2B161C]">
+                    Footer, Address, Email &amp; Social Info
+                  </h2>
+                </div>
+                <button
+                  type="submit"
+                  disabled={vm.busy}
+                  className="px-4 py-2 rounded-[10px] bg-[#2B161C] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Save Footer
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div className="md:col-span-2">
+                  <label className="font-semibold block mb-1">About Us Bio</label>
+                  <textarea
+                    rows={2}
+                    value={footerForm.about}
+                    onChange={(e) => setFooterForm({ ...footerForm, about: e.target.value })}
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Store / Clinic Address</label>
+                  <input
+                    value={footerForm.address}
+                    onChange={(e) => setFooterForm({ ...footerForm, address: e.target.value })}
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Contact Email</label>
+                  <input
+                    value={footerForm.email}
+                    onChange={(e) => setFooterForm({ ...footerForm, email: e.target.value })}
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Phone / WhatsApp</label>
+                  <input
+                    value={footerForm.phone}
+                    onChange={(e) => setFooterForm({ ...footerForm, phone: e.target.value })}
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Opening Hours</label>
+                  <input
+                    value={footerForm.hours}
+                    onChange={(e) => setFooterForm({ ...footerForm, hours: e.target.value })}
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="font-semibold block mb-1">Instagram Profile URL</label>
+                  <input
+                    value={footerForm.instagram}
+                    onChange={(e) => setFooterForm({ ...footerForm, instagram: e.target.value })}
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+              </div>
+            </form>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -808,7 +1314,7 @@ export function AdminDashboardClient({
                       {c.category} • {c.key}
                     </span>
                     <h3 className="font-semibold text-sm mt-1">{c.title}</h3>
-                    <p className="text-xs text-[#6D4C55] mt-1">{c.body}</p>
+                    <p className="text-xs text-[#6D4C55] mt-1 whitespace-pre-line">{c.body}</p>
                     <p className="text-[10px] text-[#8A626D] mt-2">
                       Status: {c.status} • By {c.updatedBy || "admin"}
                     </p>
@@ -828,6 +1334,7 @@ export function AdminDashboardClient({
                 </div>
               ))}
             </div>
+          </div>
           </div>
         )}
 
@@ -849,12 +1356,15 @@ export function AdminDashboardClient({
                       discountType: "PERCENT",
                       discountValue: 15,
                       bundleRule: "",
+                      targetScope: "ALL",
+                      targetValue: "",
+                      freebieText: "",
                     });
                   }
                 }}
                 className="bg-white border border-[#F5D0D8] rounded-[10px] p-5 space-y-3"
               >
-                <h2 className="font-editorial text-xl">Create Offer / Promotion</h2>
+                <h2 className="font-editorial text-xl">Create Offer / Freebie</h2>
                 <input
                   required
                   value={newOffer.title}
@@ -868,6 +1378,62 @@ export function AdminDashboardClient({
                   placeholder="Sitewide Banner Text"
                   className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
                 />
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={newOffer.targetScope}
+                    onChange={(e) =>
+                      setNewOffer({ ...newOffer, targetScope: e.target.value, targetValue: "" })
+                    }
+                    className="px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
+                  >
+                    <option value="ALL">Apply to: All Products</option>
+                    <option value="CATEGORY">Apply to: Specific Category</option>
+                    <option value="PRODUCT">Apply to: Specific Product</option>
+                  </select>
+                  {newOffer.targetScope === "CATEGORY" ? (
+                    <select
+                      value={newOffer.targetValue}
+                      onChange={(e) => setNewOffer({ ...newOffer, targetValue: e.target.value })}
+                      className="px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
+                    >
+                      <option value="">Select Category</option>
+                      <option value="Skincare">Skincare</option>
+                      <option value="Hair Care">Hair Care</option>
+                      <option value="Body Care">Body Care</option>
+                      <option value="Lip & Wellness">Lip &amp; Wellness</option>
+                      <option value="Face Care Combos">Face Care Combos</option>
+                      <option value="Hair Care Combos">Hair Care Combos</option>
+                    </select>
+                  ) : newOffer.targetScope === "PRODUCT" ? (
+                    <select
+                      value={newOffer.targetValue}
+                      onChange={(e) => setNewOffer({ ...newOffer, targetValue: e.target.value })}
+                      className="px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
+                    >
+                      <option value="">Select Product</option>
+                      {vm.products.map((p) => (
+                        <option key={p.id} value={p.name}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      value={newOffer.freebieText}
+                      onChange={(e) => setNewOffer({ ...newOffer, freebieText: e.target.value })}
+                      placeholder="Optional Freebie (e.g. Free Lip Balm)"
+                      className="px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
+                    />
+                  )}
+                </div>
+                {newOffer.targetScope !== "ALL" && (
+                  <input
+                    value={newOffer.freebieText}
+                    onChange={(e) => setNewOffer({ ...newOffer, freebieText: e.target.value })}
+                    placeholder="Optional Freebie / Gift (e.g. Free Lip Balm Lite Vanilla)"
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
+                  />
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={newOffer.discountType}
@@ -1408,6 +1974,148 @@ export function AdminDashboardClient({
                   onChange={(e) => setPForm({ ...pForm, description: e.target.value })}
                   className="w-full px-3 py-2 rounded-[6px] bg-white border border-[#F5D0D8]"
                 />
+              </div>
+
+              {/* Dynamic Product Properties */}
+              <div className="bg-white border border-[#F5D0D8] rounded-[8px] p-4 space-y-3">
+                <p className="font-semibold text-[#B85D76] uppercase tracking-wider text-[10px]">
+                  Dynamic Properties (Skin/Hair Type, Suitable For, Concerns &amp; Key Ingredients)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-semibold block mb-1">Skin / Hair Type (comma-separated)</label>
+                    <input
+                      value={pForm.skinHairTypesText}
+                      onChange={(e) => setPForm({ ...pForm, skinHairTypesText: e.target.value })}
+                      placeholder="Dry, Combination, Sensitive"
+                      className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold block mb-1">Suitable For</label>
+                    <input
+                      value={pForm.suitableFor}
+                      onChange={(e) => setPForm({ ...pForm, suitableFor: e.target.value })}
+                      placeholder="18 and above"
+                      className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Targets Concerns (comma-separated)</label>
+                  <input
+                    value={pForm.concernsText}
+                    onChange={(e) => setPForm({ ...pForm, concernsText: e.target.value })}
+                    placeholder="Dryness, Dehydrated skin, Rough texture, Dullness"
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Key Ingredients (Name: Role — one per line)</label>
+                  <textarea
+                    rows={3}
+                    value={pForm.ingredientsText}
+                    onChange={(e) => setPForm({ ...pForm, ingredientsText: e.target.value })}
+                    placeholder={"Hyaluronic Acid: Attracts and retains moisture\nAloe Vera Juice: Soothes and supports skin barrier"}
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+
+                {/* Refine By (Multi-Select) Quick Tags */}
+                <div className="pt-2 border-t border-[#FCE8EE] space-y-2.5">
+                  <p className="font-semibold text-[#B85D76] uppercase tracking-wider text-[10px]">
+                    Refine By (Multi-Select Filter Properties)
+                  </p>
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#543740] mb-1">Formulation Claims</p>
+                    <div className="flex flex-wrap gap-2">
+                      {REFINE_CLAIMS.map((claim) => {
+                        const checked = pForm.claimsList.includes(claim);
+                        return (
+                          <label
+                            key={claim}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border text-[11px] cursor-pointer ${
+                              checked
+                                ? "bg-[#2B161C] text-white border-[#2B161C]"
+                                : "bg-[#FFF7F8] text-[#543740] border-[#F5D0D8]"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              className="hidden"
+                              checked={checked}
+                              onChange={() =>
+                                setPForm((prev) => ({
+                                  ...prev,
+                                  claimsList: checked
+                                    ? prev.claimsList.filter((c) => c !== claim)
+                                    : [...prev.claimsList, claim],
+                                }))
+                              }
+                            />
+                            {claim}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#543740] mb-1">Quick Add Skin &amp; Hair Concerns</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[...REFINE_SKIN_CONCERNS, ...REFINE_HAIR_CONCERNS].map((tag) => {
+                        const current = pForm.concernsText.split(",").map((s) => s.trim()).filter(Boolean);
+                        const active = current.some((c) => c.toLowerCase() === tag.toLowerCase());
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => {
+                              const next = active
+                                ? current.filter((c) => c.toLowerCase() !== tag.toLowerCase())
+                                : [...current, tag];
+                              setPForm((prev) => ({ ...prev, concernsText: next.join(", ") }));
+                            }}
+                            className={`px-2 py-1 rounded-[6px] border text-[10px] font-medium cursor-pointer ${
+                              active
+                                ? "bg-[#B85D76] text-white border-[#B85D76]"
+                                : "bg-white text-[#543740] border-[#F5D0D8]"
+                            }`}
+                          >
+                            {tag}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#543740] mb-1">Quick Add Skin / Hair Types</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {REFINE_SKIN_HAIR_TYPES.map((tag) => {
+                        const current = pForm.skinHairTypesText.split(",").map((s) => s.trim()).filter(Boolean);
+                        const active = current.some((c) => c.toLowerCase() === tag.toLowerCase());
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => {
+                              const next = active
+                                ? current.filter((c) => c.toLowerCase() !== tag.toLowerCase())
+                                : [...current, tag];
+                              setPForm((prev) => ({ ...prev, skinHairTypesText: next.join(", ") }));
+                            }}
+                            className={`px-2 py-1 rounded-[6px] border text-[10px] font-medium cursor-pointer ${
+                              active
+                                ? "bg-[#2B161C] text-white border-[#2B161C]"
+                                : "bg-white text-[#543740] border-[#F5D0D8]"
+                            }`}
+                          >
+                            {tag}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

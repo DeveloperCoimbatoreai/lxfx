@@ -1,8 +1,9 @@
 import React from "react";
 import { getAllProductsCached } from "@/lib/cache";
-import { CollectionsClient } from "@/components/CollectionsClient";
+import { prisma } from "@/lib/prisma";
+import { CollectionsClient, type RefineOptionsConfig } from "@/components/CollectionsClient";
 
-export const revalidate = 120;
+export const revalidate = 60;
 
 export default async function CollectionsPage({
   searchParams,
@@ -10,7 +11,19 @@ export default async function CollectionsPage({
   searchParams: Promise<{ category?: string; concern?: string; q?: string }>;
 }) {
   const params = await searchParams;
-  const products = await getAllProductsCached();
+  const [products, refineCms] = await Promise.all([
+    getAllProductsCached(),
+    prisma.cmsContent.findUnique({ where: { key: "refine_by_filters" } }),
+  ]);
+
+  let refineOptions: RefineOptionsConfig | undefined;
+  if (refineCms?.body) {
+    try {
+      refineOptions = JSON.parse(refineCms.body) as RefineOptionsConfig;
+    } catch {
+      // fallback to defaults
+    }
+  }
 
   return (
     <CollectionsClient
@@ -18,6 +31,7 @@ export default async function CollectionsPage({
       initialCategory={params.category || "All"}
       initialConcern={params.concern || ""}
       initialQuery={params.q || ""}
+      refineOptions={refineOptions}
     />
   );
 }

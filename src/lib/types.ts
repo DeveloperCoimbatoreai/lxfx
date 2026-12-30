@@ -77,6 +77,22 @@ export function serializeProduct(p: PrismaProduct): ProductDTO {
   const discountPercent =
     p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
 
+  const rawVariants = safeParse<ProductVariant[]>(p.variantsJson, []);
+  const validVariants = rawVariants.filter(
+    (v) => v && typeof v.size === "string" && v.size.trim().length > 0 && Number(v.price) > 0
+  );
+  const safeVariants: ProductVariant[] =
+    validVariants.length > 0
+      ? validVariants.map((v) => ({
+          ...v,
+          label: v.label?.trim() || v.size.trim(),
+          size: v.size.trim(),
+          price: Number(v.price),
+          mrp: Math.max(Number(v.price), Number(v.mrp) || Number(v.price)),
+          stock: v.stock !== undefined ? Number(v.stock) : p.stock,
+        }))
+      : [{ label: p.size, price: p.price, mrp: p.mrp, size: p.size, stock: p.stock }];
+
   return {
     id: p.id,
     slug: p.slug,
@@ -85,9 +101,7 @@ export function serializeProduct(p: PrismaProduct): ProductDTO {
     category: p.category,
     subCategory: p.subCategory,
     size: p.size,
-    variants: safeParse<ProductVariant[]>(p.variantsJson, [
-      { label: p.size, price: p.price, mrp: p.mrp, size: p.size, stock: p.stock },
-    ]),
+    variants: safeVariants,
     price: p.price,
     mrp: p.mrp,
     discountType: p.discountType === "FIXED" ? "FIXED" : "PERCENT",

@@ -63,9 +63,9 @@ export default function ContactUsPage() {
                       Office &amp; Clinic Address
                     </p>
                     <p className="mt-1 leading-relaxed">
-                      56, Raja Annamalai Road, Saibaba Colony,
+                      21/C, Mettupalayam Road, Peons Colony,
                       <br />
-                      Coimbatore, Tamil Nadu - 641011, India
+                      Kavundampalayam, Coimbatore - 641030
                     </p>
                   </div>
                 </div>
@@ -93,17 +93,10 @@ export default function ContactUsPage() {
                     </p>
                     <p className="mt-1">
                       <a
-                        href="mailto:contact@lxfxcosmetics.com"
+                        href="mailto:lxfxcosmetics@gmail.com"
                         className="hover:text-[#B85D76] transition-colors"
                       >
-                        contact@lxfxcosmetics.com
-                      </a>
-                      <br />
-                      <a
-                        href="mailto:info@lxfxcosmetics.com"
-                        className="hover:text-[#B85D76] transition-colors"
-                      >
-                        info@lxfxcosmetics.com
+                        lxfxcosmetics@gmail.com
                       </a>
                     </p>
                   </div>
@@ -133,6 +126,14 @@ export default function ContactUsPage() {
                 className="inline-flex items-center gap-2 bg-[#2B161C] text-[#FFF7F8] px-4 py-2.5 rounded-[6px] text-xs font-medium hover:bg-[#3F212A] transition-colors"
               >
                 <MessageCircle className="w-4 h-4" /> Chat on WhatsApp
+              </a>
+              <a
+                href="https://www.instagram.com/lxfxcosmetics?fqnt=MW0wdXJjaTVuaDhqZQ=="
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-white border border-[#F5D0D8] text-[#2B161C] px-4 py-2.5 rounded-[6px] text-xs font-medium hover:bg-[#FFE0E6]/40 transition-colors"
+              >
+                Instagram
               </a>
               <Link
                 href="/track-order"

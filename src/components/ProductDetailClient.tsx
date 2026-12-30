@@ -20,6 +20,7 @@ import type { ProductDTO } from "@/lib/types";
 import { formatINR } from "@/lib/types";
 import { useProductDetailViewModel } from "@/viewmodels/useProductDetailViewModel";
 import { ProductCard } from "./ProductCard";
+import { ProductReviewsSection } from "./ProductReviewsSection";
 import { AnimatedImage } from "./AnimatedImage";
 import { WishlistHeartButton } from "./WishlistHeartButton";
 
@@ -369,6 +370,14 @@ export function ProductDetailClient({
           )}
         </div>
       </div>
+
+      {/* Per-Product Customer Reviews & Submission Form */}
+      <ProductReviewsSection
+        productId={product.id}
+        productName={product.name}
+        initialRating={product.rating}
+        initialReviewCount={product.reviewCount}
+      />
 
       {/* Complete the Ritual Upsells (2-col on mobile) */}
       {upsells.length > 0 && (

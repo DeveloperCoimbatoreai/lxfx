@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, Leaf, FlaskConical, Truck, ShieldCheck } from "lucide-react";
 import { getHomeDataCached } from "@/lib/cache";
+import { prisma } from "@/lib/prisma";
 import { ProductCard } from "@/components/ProductCard";
 import { AnimatedImage } from "@/components/AnimatedImage";
 import { HeroCarousel } from "@/components/HeroCarousel";
@@ -21,8 +22,8 @@ const CATEGORIES = [
     objectPos: "object-right",
   },
   {
-    name: "Makeup",
-    sub: "Express • Enhance • Shine",
+    name: "Lipcare & Wellness",
+    sub: "Nourish • Glow • Care",
     href: "/collections?category=Lip+%26+Wellness",
     image: "/images/categories/makeup.jpg",
     objectPos: "object-right",
@@ -44,12 +45,45 @@ const CATEGORIES = [
 ];
 
 export default async function HomePage() {
-  const { bestSellers, featuredCombos } = await getHomeDataCached();
+  const [{ bestSellers, featuredCombos }, heroBlocks] = await Promise.all([
+    getHomeDataCached(),
+    prisma.homepageBlock.findMany({
+      where: { sectionKey: "HERO_SLIDE", isVisible: true, status: "PUBLISHED" },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    }),
+  ]);
+
+  const cmsHeroSlides = heroBlocks
+    .filter((b) => b.image && b.image.trim().length > 0)
+    .map((b) => {
+      const words = b.title.trim().split(" ");
+      const mid = Math.ceil(words.length / 2);
+      const img = b.image!.startsWith("/images/uploads/")
+        ? b.image!.replace("/images/uploads/", "/api/uploads/")
+        : b.image!;
+      return {
+        id: b.id,
+        eyebrow: b.eyebrow || "BEAUTY • SCIENCE • YOU",
+        headlineLine1: words.slice(0, mid).join(" "),
+        headlineLine2: words.slice(mid).join(" ") || "",
+        subcopy: b.subtitle || "Premium skincare for a naturally radiant you.",
+        primaryCta: {
+          label: b.ctaLabel || "Shop Skincare",
+          href: b.ctaHref || "/collections?category=Skincare",
+        },
+        secondaryCta: {
+          label: "Explore Combos",
+          href: "/collections?category=Face+Care+Combos",
+        },
+        image: img,
+        objectPosition: "object-center",
+      };
+    });
 
   return (
     <div className="bg-[#FFF7F8]">
       {/* ================= HERO SLIDING CAROUSEL ================= */}
-      <HeroCarousel />
+      <HeroCarousel cmsSlides={cmsHeroSlides} />
 
       {/* ================= 4-COLUMN FULL-BLEED EDITORIAL CATEGORY CARDS ================= */}
       <section className="max-w-[1560px] 2xl:max-w-[1720px] mx-auto px-3 sm:px-5 lg:px-6 pt-4 pb-8 sm:pt-5 sm:pb-10">

@@ -38,7 +38,7 @@ const SECTIONS = [
   },
   {
     title: "8. Privacy Inquiries",
-    body: "For any questions or requests regarding your personal data, please contact us at contact@lxfxcosmetics.com or info@lxfxcosmetics.com, or call +91-9626555770 (Mon–Sat, 8:00 AM – 4:00 PM).",
+    body: "For any questions or requests regarding your personal data, please contact us at lxfxcosmetics@gmail.com, or call +91-9626555770 (Mon–Sat, 8:00 AM – 4:00 PM).",
   },
 ];
 

@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     const buffer = Buffer.from(await file.arrayBuffer());
     await writeFile(path.join(uploadDir, fileName), buffer);
 
-    return NextResponse.json({ url: `/images/uploads/${fileName}` }, { status: 201 });
+    return NextResponse.json({ url: `/api/uploads/${fileName}` }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Failed to upload image" }, { status: 500 });
   }

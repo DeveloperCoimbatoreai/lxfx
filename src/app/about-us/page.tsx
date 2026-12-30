@@ -129,7 +129,7 @@ export default function AboutUsPage() {
             </p>
             <p className="text-xs text-[#6D4C55] flex items-center gap-2 pt-1">
               <MapPin className="w-4 h-4 text-[#B85D76] shrink-0" />
-              56, Raja Annamalai Road, Saibaba Colony, Coimbatore, Tamil Nadu - 641011
+              21/C, Mettupalayam Road, Peons Colony, Kavundampalayam, Coimbatore - 641030
             </p>
           </div>
           <div className="lg:col-span-5 flex flex-wrap gap-3 lg:justify-end">

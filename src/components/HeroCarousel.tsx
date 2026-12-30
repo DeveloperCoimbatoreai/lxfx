@@ -3,18 +3,14 @@
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { useHeroViewModel } from "@/viewmodels/useHeroViewModel";
+import { useHeroViewModel, type HeroSlide } from "@/viewmodels/useHeroViewModel";
 import { AnimatedImage } from "./AnimatedImage";
 
-export function HeroCarousel() {
-  const {
-    slides,
-    activeIndex,
-    goTo,
-    setPaused,
-    onTouchStart,
-    onTouchEnd,
-  } = useHeroViewModel(6500);
+export function HeroCarousel({ cmsSlides }: { cmsSlides?: HeroSlide[] }) {
+  const vm = useHeroViewModel(6500);
+  const slides = cmsSlides && cmsSlides.length > 0 ? cmsSlides : vm.slides;
+  const activeIndex = vm.activeIndex % slides.length;
+  const { goTo, setPaused, onTouchStart, onTouchEnd } = vm;
 
   const parallaxRef = useRef<HTMLDivElement | null>(null);
 

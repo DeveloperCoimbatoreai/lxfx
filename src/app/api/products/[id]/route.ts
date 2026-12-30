@@ -53,9 +53,22 @@ export async function PATCH(
   if (body.whenToUse !== undefined) data.whenToUse = body.whenToUse;
   if (body.precautions !== undefined) data.precautions = body.precautions;
   if (body.claims !== undefined) data.claimsJson = JSON.stringify(body.claims);
+  if (body.skinHairTypes !== undefined) data.skinHairTypesJson = JSON.stringify(body.skinHairTypes);
+  if (body.concerns !== undefined) data.concernsJson = JSON.stringify(body.concerns);
+  if (body.suitableFor !== undefined) data.suitableFor = body.suitableFor;
   if (body.benefits !== undefined) data.benefitsJson = JSON.stringify(body.benefits);
   if (body.ingredients !== undefined) data.ingredientsJson = JSON.stringify(body.ingredients);
-  if (body.variants !== undefined) data.variantsJson = JSON.stringify(body.variants);
+  if (body.variants !== undefined) {
+    const cleanVariants = Array.isArray(body.variants)
+      ? body.variants.filter(
+          (v: { size?: string; price?: number }) =>
+            v && typeof v.size === "string" && v.size.trim().length > 0 && Number(v.price) > 0
+        )
+      : [];
+    if (cleanVariants.length > 0) {
+      data.variantsJson = JSON.stringify(cleanVariants);
+    }
+  }
 
   if (typeof data.price === "number" && typeof data.mrp === "number" && data.price > data.mrp) {
     return NextResponse.json(

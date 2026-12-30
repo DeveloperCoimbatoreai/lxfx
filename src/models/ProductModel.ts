@@ -14,7 +14,10 @@ export class ProductModel {
     let list = products;
 
     if (criteria.categories.length > 0) {
-      list = list.filter((p) => criteria.categories.includes(p.category));
+      const normalized = criteria.categories.flatMap((c) =>
+        c === "Hair Care Combos" ? ["Hair Care Combos", "Hair Combos"] : [c]
+      );
+      list = list.filter((p) => normalized.includes(p.category));
     }
     if (criteria.concerns.length > 0) {
       const lowered = criteria.concerns.map((c) => c.toLowerCase());

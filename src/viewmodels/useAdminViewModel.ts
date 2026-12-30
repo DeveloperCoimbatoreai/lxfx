@@ -38,6 +38,9 @@ export interface OfferDTO {
   discountType: string;
   discountValue: number;
   bundleRule: string | null;
+  targetScope?: string;
+  targetValue?: string | null;
+  freebieText?: string | null;
   startDate: string | null;
   endDate: string | null;
   isActive: boolean;

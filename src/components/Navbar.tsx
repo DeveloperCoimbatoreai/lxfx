@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import { BrandLogo } from "./BrandLogo";
 
 const MEGA_MENUS = [
   {
@@ -53,7 +54,7 @@ const MEGA_MENUS = [
     ],
   },
   {
-    label: "Makeup",
+    label: "Lipcare & Wellness",
     href: "/collections?category=Lip+%26+Wellness",
     columns: [
       {
@@ -161,13 +162,8 @@ export function Navbar() {
           </button>
 
           {/* Wordmark */}
-          <Link href="/" className="flex flex-col items-start leading-none group">
-            <span className="font-editorial text-2xl sm:text-3xl tracking-[0.14em] font-medium text-[#2B161C]">
-              LXFX
-            </span>
-            <span className="text-[8px] sm:text-[9px] tracking-[0.34em] text-[#8A626D] uppercase mt-0.5 pl-0.5">
-              COSMETICS
-            </span>
+          <Link href="/" className="flex items-center group">
+            <BrandLogo variant="dark" size="sm" />
           </Link>
 
           {/* Desktop Mega-Menu Links */}

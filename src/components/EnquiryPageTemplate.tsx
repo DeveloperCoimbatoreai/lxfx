@@ -116,7 +116,7 @@ export function EnquiryPageTemplate({ config }: { config: EnquiryConfig }) {
                 <p className="flex items-start gap-2.5">
                   <MapPin className="w-4 h-4 text-[#F5B8C8] shrink-0 mt-0.5" />
                   <span>
-                    56, Raja Annamalai Road, Saibaba Colony, Coimbatore, Tamil Nadu - 641011
+                    21/C, Mettupalayam Road, Peons Colony, Kavundampalayam, Coimbatore - 641030
                   </span>
                 </p>
                 <p className="flex items-center gap-2.5">
@@ -125,7 +125,7 @@ export function EnquiryPageTemplate({ config }: { config: EnquiryConfig }) {
                 </p>
                 <p className="flex items-center gap-2.5">
                   <Mail className="w-4 h-4 text-[#F5B8C8] shrink-0" />
-                  <span>contact@lxfxcosmetics.com</span>
+                  <span>lxfxcosmetics@gmail.com</span>
                 </p>
               </div>
 
