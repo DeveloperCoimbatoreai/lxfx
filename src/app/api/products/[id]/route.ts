@@ -83,7 +83,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await getSession();
@@ -91,9 +91,20 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
+  const { searchParams } = new URL(req.url);
+  const hard = searchParams.get("hard") === "true";
+
+  if (hard) {
+    await prisma.orderItem.deleteMany({ where: { productId: id } });
+    await prisma.review.deleteMany({ where: { productId: id } });
+    await prisma.product.delete({ where: { id } });
+    revalidateTag("products");
+    return NextResponse.json({ deleted: true });
+  }
+
   const updated = await prisma.product.update({
     where: { id },
-    data: { isArchived: true },
+    data: { isArchived: true, updatedBy: session.email },
   });
   revalidateTag("products");
   return NextResponse.json({ product: serializeProduct(updated) });

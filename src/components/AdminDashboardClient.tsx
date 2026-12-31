@@ -23,9 +23,12 @@ import {
   LayoutGrid,
   List,
   Users,
+  Download,
+  ExternalLink,
 } from "lucide-react";
 import type { ProductDTO, ProductVariant } from "@/lib/types";
 import { formatINR } from "@/lib/types";
+import { downloadOrderInvoice, formatItemSize } from "@/lib/invoice";
 import { useStore } from "@/context/StoreContext";
 import {
   useAdminViewModel,
@@ -74,12 +77,69 @@ type AdminTab =
   | "overview"
   | "products"
   | "orders"
-  | "users"
   | "refineby"
   | "homepage"
   | "cms"
   | "promotions"
   | "reviews";
+
+interface ManagedPageDef {
+  key: string;
+  label: string;
+  route: string;
+  eyebrow: string;
+  title: string;
+  body: string;
+  image: string;
+}
+
+const DEFAULT_MANAGED_PAGES: ManagedPageDef[] = [
+  {
+    key: "page_about_us",
+    label: "About Us",
+    route: "/about-us",
+    eyebrow: "OUR STORY • SINCE 2013",
+    title: "Beauty in every detail. Science in every drop.",
+    body: "Founded in 2013 and managed by Archana K, LXFX Cosmetics operates as a unit of Lux FX Skin & Hair Care and Institute in Coimbatore, Tamil Nadu, crafting clinically effective skin & hair care formulations.",
+    image: "/images/hero/hero-banner.jpg",
+  },
+  {
+    key: "page_contact_us",
+    label: "Contact Us",
+    route: "/contact-us",
+    eyebrow: "GET IN TOUCH",
+    title: "We're Here to Help",
+    body: "21/C, Mettupalayam Road, Peons Colony, Kavundampalayam, Coimbatore - 641030 • Email: lxfxcosmetics@gmail.com • Phone: +91-9626555770 • Mon–Sat: 8:00 AM – 4:00 PM.",
+    image: "/images/hero/ritual-bg.jpg",
+  },
+  {
+    key: "page_privacy_policy",
+    label: "Privacy Policy",
+    route: "/privacy-policy",
+    eyebrow: "LEGAL & PRIVACY",
+    title: "Privacy Policy",
+    body: "LXFX Cosmetics is committed to protecting your privacy and handling your personal information responsibly across all orders, accounts, and customer care inquiries.",
+    image: "/images/categories/skincare.jpg",
+  },
+  {
+    key: "page_terms",
+    label: "Terms & Conditions",
+    route: "/terms-and-conditions",
+    eyebrow: "TERMS OF SERVICE",
+    title: "Terms & Conditions",
+    body: "Operated by LXFX Cosmetics under the laws of India. All orders are subject to availability, verified UPI payment, and PIN-code regional shipping charges.",
+    image: "/images/categories/bodycare.jpg",
+  },
+  {
+    key: "page_franchise",
+    label: "Franchise",
+    route: "/franchise_enqire",
+    eyebrow: "LXFX BUSINESS PARTNERSHIPS",
+    title: "Franchise Enquiry",
+    body: "Partner with LXFX Cosmetics to launch a turnkey skin & hair clinic, luxury retail studio, or pan-India distribution outlet with full operational & branding support.",
+    image: "/images/hero/hero-banner-2.jpg?v=2",
+  },
+];
 
 const REFINE_SKIN_CONCERNS = ["Acne", "Pigmentation", "Tanning", "Dryness", "Dullness", "Dark spots", "Sun protection", "Blackheads"];
 const REFINE_HAIR_CONCERNS = ["Hair fall", "Frizz", "Dandruff", "Weak roots", "Scalp buildup"];
@@ -121,7 +181,9 @@ export function AdminDashboardClient({
 
   const [tab, setTab] = useState<AdminTab>("overview");
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
-  const [ordersView, setOrdersView] = useState<"list" | "card">("list");
+  const [ordersView, setOrdersView] = useState<"list" | "card">("card");
+  const [productsView, setProductsView] = useState<"list" | "card">("card");
+  const [trackingDrafts, setTrackingDrafts] = useState<Record<string, string>>({});
   const [productQuery, setProductQuery] = useState("");
 
   // Dedicated Refine By (Multi-Select) Global Manager State
@@ -257,12 +319,56 @@ export function AdminDashboardClient({
     hours: "Mon – Sat: 8:00 AM – 4:00 PM | Sunday: Closed",
     instagram: "https://www.instagram.com/lxfxcosmetics?fqnt=MW0wdXJjaTVuaDhqZQ==",
   });
+
+  // Dynamic Shipping Charges Editor State
+  const initialShippingCms = initialCmsItems.find((c) => c.key === "shipping_rates");
+  const parsedShipping = (() => {
+    try {
+      return initialShippingCms ? JSON.parse(initialShippingCms.body) : null;
+    } catch {
+      return null;
+    }
+  })();
+  const [shippingRates, setShippingRates] = useState({
+    coimbatore: Number(parsedShipping?.coimbatore ?? 30),
+    tamilNadu: Number(parsedShipping?.tamilNadu ?? 50),
+    otherStates: Number(parsedShipping?.otherStates ?? 80),
+  });
+
+  // Page-Level Image & Content Editor State (with live preview & saved CMS hydration)
+  const [selectedPageKey, setSelectedPageKey] = useState("page_about_us");
+  const getPageData = (key: string) => {
+    const def = DEFAULT_MANAGED_PAGES.find((p) => p.key === key) || DEFAULT_MANAGED_PAGES[0];
+    const saved = vm.cmsItems.find((c) => c.key === key);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved.body);
+        return {
+          eyebrow: parsed.eyebrow || def.eyebrow,
+          title: saved.title || def.title,
+          body: parsed.text || def.body,
+          image: parsed.image ?? def.image,
+        };
+      } catch {
+        return { eyebrow: def.eyebrow, title: saved.title || def.title, body: saved.body, image: def.image };
+      }
+    }
+    return { eyebrow: def.eyebrow, title: def.title, body: def.body, image: def.image };
+  };
+  const [pageEditor, setPageEditor] = useState(() => getPageData("page_about_us"));
+
+  function handleSelectPage(key: string) {
+    setSelectedPageKey(key);
+    setPageEditor(getPageData(key));
+  }
   const [newCoupon, setNewCoupon] = useState({
     code: "",
     description: "",
     discountType: "PERCENT",
     discountValue: 10,
     minOrderValue: 799,
+    targetScope: "ALL",
+    targetValue: "",
     usageLimit: 100,
     expiresAt: "",
   });
@@ -470,7 +576,6 @@ export function AdminDashboardClient({
     { id: "overview", label: "Overview", icon: TrendingUp },
     { id: "products", label: "Products & ml", icon: Package },
     { id: "orders", label: "Orders", icon: ShoppingBag },
-    { id: "users", label: `Users (${initialUsers.length})`, icon: Users },
     { id: "refineby", label: "Refine By", icon: Tag },
     { id: "homepage", label: "Homepage", icon: Layout },
     { id: "cms", label: "Website CMS", icon: FileText },
@@ -523,46 +628,253 @@ export function AdminDashboardClient({
           })}
         </div>
 
-        {/* ================= OVERVIEW TAB ================= */}
+        {/* ================= OVERVIEW TAB (KPIs + MERGED USERS LIST) ================= */}
         {tab === "overview" && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-2">
-            {[
-              { label: "Total Revenue", value: formatINR(totalRevenue), icon: TrendingUp },
-              { label: "Total Orders", value: String(orders.length), icon: ShoppingBag },
-              { label: "Avg Order Value", value: formatINR(aov), icon: Ticket },
-              { label: "Low Stock (<15)", value: String(lowStockCount), icon: AlertTriangle },
-            ].map((kpi) => {
-              const Icon = kpi.icon;
-              return (
-                <div
-                  key={kpi.label}
-                  className="bg-white/90 border border-[#F5D0D8] rounded-[10px] p-5 flex items-center justify-between"
-                >
-                  <div>
-                    <p className="text-xs text-[#6D4C55]">{kpi.label}</p>
-                    <p className="font-editorial text-2xl sm:text-3xl text-[#2B161C] mt-1">
-                      {kpi.value}
-                    </p>
+          <div className="space-y-6 mt-2">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { label: "Total Revenue", value: formatINR(totalRevenue), icon: TrendingUp },
+                { label: "Total Orders", value: String(orders.length), icon: ShoppingBag },
+                { label: "Registered Users", value: String(initialUsers.length), icon: Users },
+                { label: "Low Stock (<15)", value: String(lowStockCount), icon: AlertTriangle },
+              ].map((kpi) => {
+                const Icon = kpi.icon;
+                return (
+                  <div
+                    key={kpi.label}
+                    className="bg-white/90 border border-[#F5D0D8] rounded-[10px] p-5 flex items-center justify-between"
+                  >
+                    <div>
+                      <p className="text-xs text-[#6D4C55]">{kpi.label}</p>
+                      <p className="font-editorial text-2xl sm:text-3xl text-[#2B161C] mt-1">
+                        {kpi.value}
+                      </p>
+                    </div>
+                    <div className="w-10 h-10 rounded-[10px] bg-[#FFF0F3] text-[#B85D76] flex items-center justify-center">
+                      <Icon className="w-5 h-5" />
+                    </div>
                   </div>
-                  <div className="w-10 h-10 rounded-[10px] bg-[#FFF0F3] text-[#B85D76] flex items-center justify-center">
-                    <Icon className="w-5 h-5" />
-                  </div>
+                );
+              })}
+            </div>
+
+            {/* Merged Registered Users & Purchased List */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider font-semibold text-[#B85D76]">
+                    REGISTERED CUSTOMERS &amp; PURCHASES
+                  </p>
+                  <h2 className="font-editorial text-2xl text-[#2B161C]">
+                    Users Overview ({initialUsers.length}) • Avg Order {formatINR(aov)}
+                  </h2>
                 </div>
-              );
-            })}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {initialUsers.map((u) => {
+                  const purchasedItems = u.orders.flatMap((o) => o.items);
+                  const totalQty = purchasedItems.reduce((s, i) => s + i.quantity, 0);
+                  const totalSpent = u.orders
+                    .filter((o) => o.status !== "Cancelled")
+                    .reduce((s, o) => s + o.total, 0);
+                  return (
+                    <div
+                      key={u.id}
+                      className="bg-white border border-[#F5D0D8] rounded-[10px] p-5 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-[#FFF0F3] border border-[#F5D0D8] overflow-hidden flex items-center justify-center shrink-0">
+                            {u.avatar ? (
+                              <img src={u.avatar} alt={u.name} className="w-full h-full object-cover" />
+                            ) : (
+                              <Users className="w-4 h-4 text-[#B85D76]" />
+                            )}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-sm text-[#2B161C]">{u.name}</p>
+                            <p className="text-[11px] text-[#6D4C55]">
+                              {u.email} {u.phone ? `• ${u.phone}` : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-[10px] bg-[#FFF0F3] text-[#B85D76] text-[10px] font-semibold">
+                          {u.role}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 text-center bg-[#FFF7F8] rounded-[8px] p-2.5 border border-[#FCE8EE] text-xs">
+                        <div>
+                          <p className="text-[10px] text-[#8A626D]">Orders</p>
+                          <p className="font-bold text-[#2B161C]">{u.orders.length}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-[#8A626D]">Items</p>
+                          <p className="font-bold text-[#2B161C]">{totalQty}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-[#8A626D]">Spent</p>
+                          <p className="font-bold text-[#2B161C]">{formatINR(totalSpent)}</p>
+                        </div>
+                      </div>
+
+                      {purchasedItems.length > 0 ? (
+                        <ul className="space-y-1 text-xs text-[#543740]">
+                          {purchasedItems.slice(0, 5).map((item) => (
+                            <li key={item.id} className="flex justify-between gap-2">
+                              <span className="truncate">
+                                {item.name} ({item.size})
+                              </span>
+                              <span className="font-semibold text-[#B85D76] shrink-0">
+                                × {item.quantity}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-[11px] text-[#8A626D]">No purchases yet.</p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
 
         {/* ================= PRODUCTS & ML VARIANTS TAB ================= */}
         {tab === "products" && (
           <div className="space-y-4 mt-2">
-            <input
-              value={productQuery}
-              onChange={(e) => setProductQuery(e.target.value)}
-              placeholder="Search products by name, category, or ml..."
-              className="w-full max-w-md px-4 py-2.5 rounded-[10px] bg-white border border-[#F5D0D8] text-xs focus:outline-none focus:border-[#B85D76]"
-            />
-            <div className="bg-white border border-[#F5D0D8] rounded-[10px] overflow-x-auto">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <input
+                value={productQuery}
+                onChange={(e) => setProductQuery(e.target.value)}
+                placeholder="Search products by name, category, or ml..."
+                className="w-full max-w-md px-4 py-2.5 rounded-[10px] bg-white border border-[#F5D0D8] text-xs focus:outline-none focus:border-[#B85D76]"
+              />
+              <div className="hidden md:inline-flex rounded-[8px] border border-[#F5D0D8] bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setProductsView("card")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer transition-colors ${
+                    productsView === "card"
+                      ? "bg-[#2B161C] text-white"
+                      : "text-[#543740] hover:bg-[#FFF0F3]"
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" /> Cards
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProductsView("list")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer transition-colors ${
+                    productsView === "list"
+                      ? "bg-[#2B161C] text-white"
+                      : "text-[#543740] hover:bg-[#FFF0F3]"
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" /> List
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile always Card View; Desktop switches between Card and List */}
+            <div className={productsView === "list" ? "md:hidden grid grid-cols-1 sm:grid-cols-2 gap-3" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"}>
+              {filteredProducts.map((p) => (
+                <div
+                  key={`card-${p.id}`}
+                  className="bg-white border border-[#F5D0D8] rounded-[10px] p-4 flex flex-col justify-between gap-3 shadow-xs"
+                >
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={p.image}
+                      alt={p.name}
+                      className="w-16 h-16 rounded-[8px] object-cover border border-[#F5D0D8] shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-sm text-[#2B161C] leading-snug">{p.name}</p>
+                      <p className="text-[11px] text-[#8A626D] mt-0.5">
+                        {p.category === "Hair Combos" ? "Hair Care Combos" : p.category} •{" "}
+                        {p.variants.map((v) => formatItemSize(v.size)).join(", ")}
+                      </p>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <span className="font-bold text-sm text-[#2B161C]">{formatINR(p.price)}</span>
+                        <span className="text-xs line-through text-[#8A626D]">{formatINR(p.mrp)}</span>
+                        <span className="text-[11px] text-[#6D4C55]">• Stock: {p.stock}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#FCE8EE]">
+                    <div className="flex flex-wrap gap-1">
+                      {p.isNewArrival && (
+                        <span className="px-2 py-0.5 rounded-[10px] bg-[#FFE0E6] text-[#8F2D49] text-[10px] font-semibold">
+                          New
+                        </span>
+                      )}
+                      {p.isBestSeller && (
+                        <span className="px-2 py-0.5 rounded-[10px] bg-[#2B161C] text-white text-[10px] font-semibold">
+                          Best
+                        </span>
+                      )}
+                      {p.isArchived && (
+                        <span className="px-2 py-0.5 rounded-[10px] bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                          Inactive
+                        </span>
+                      )}
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditProduct(p)}
+                        className="px-2.5 py-1.5 rounded-[6px] bg-[#FFF0F3] hover:bg-[#FFE0E6] text-[#2B161C] text-xs font-medium cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await fetch(`/api/products/${p.id}`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ isArchived: !p.isArchived }),
+                          });
+                          if (res.ok) {
+                            const { product } = await res.json();
+                            vm.setProducts((prev) =>
+                              prev.map((x) => (x.id === product.id ? product : x))
+                            );
+                            showToast(product.isArchived ? "Product deactivated" : "Product activated");
+                          }
+                        }}
+                        className={`px-2 py-1.5 rounded-[6px] text-[11px] font-medium cursor-pointer ${
+                          p.isArchived ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {p.isArchived ? "Activate" : "Deactivate"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!confirm(`Permanently delete "${p.name}"?`)) return;
+                          const res = await fetch(`/api/products/${p.id}?hard=true`, { method: "DELETE" });
+                          if (res.ok) {
+                            vm.setProducts((prev) => prev.filter((x) => x.id !== p.id));
+                            showToast("Product deleted");
+                          }
+                        }}
+                        className="p-1.5 rounded-[6px] bg-red-50 text-red-600 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {productsView === "list" && (
+            <div className="hidden md:block bg-white border border-[#F5D0D8] rounded-[10px] overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#FFF0F3] text-[#543740] border-b border-[#F5D0D8]">
                   <tr>
@@ -616,21 +928,75 @@ export function AdminDashboardClient({
                           </span>
                         )}
                       </td>
-                      <td className="p-3">{p.stock}</td>
+                      <td className="p-3">
+                        {p.stock}{" "}
+                        {p.isArchived && (
+                          <span className="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                            Inactive
+                          </span>
+                        )}
+                      </td>
                       <td className="p-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openEditProduct(p)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[6px] bg-[#FFF0F3] hover:bg-[#FFE0E6] text-[#2B161C] font-medium cursor-pointer"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" /> Edit
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditProduct(p)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] bg-[#FFF0F3] hover:bg-[#FFE0E6] text-[#2B161C] font-medium cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch(`/api/products/${p.id}`, {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ isArchived: !p.isArchived }),
+                              });
+                              if (res.ok) {
+                                const { product } = await res.json();
+                                vm.setProducts((prev) =>
+                                  prev.map((x) => (x.id === product.id ? product : x))
+                                );
+                                showToast(
+                                  product.isArchived ? "Product deactivated" : "Product activated"
+                                );
+                              }
+                            }}
+                            className={`px-2.5 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer ${
+                              p.isArchived
+                                ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                : "bg-amber-50 text-amber-700 hover:bg-amber-100"
+                            }`}
+                          >
+                            {p.isArchived ? "Activate" : "Deactivate"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!confirm(`Permanently delete "${p.name}"? This cannot be undone.`))
+                                return;
+                              const res = await fetch(`/api/products/${p.id}?hard=true`, {
+                                method: "DELETE",
+                              });
+                              if (res.ok) {
+                                vm.setProducts((prev) => prev.filter((x) => x.id !== p.id));
+                                showToast("Product deleted permanently");
+                              }
+                            }}
+                            className="p-1.5 rounded-[6px] bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                            title="Delete product permanently"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         )}
 
@@ -760,7 +1126,7 @@ export function AdminDashboardClient({
                             className="flex items-center justify-between gap-2 text-xs"
                           >
                             <span className="text-[#2B161C] truncate">
-                              {item.name} <span className="text-[#8A626D]">({item.size})</span>
+                              {item.name} <span className="text-[#8A626D]">({formatItemSize(item.size)})</span>
                             </span>
                             <span className="font-semibold text-[#B85D76] shrink-0">
                               × {item.quantity}
@@ -768,12 +1134,60 @@ export function AdminDashboardClient({
                           </div>
                         ))}
                       </div>
+
+                      {/* Third-Party Delivery Partner Tracking Link */}
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] uppercase tracking-wider font-semibold text-[#8A626D] block">
+                          Delivery Partner Tracking Link
+                        </label>
+                        <div className="flex gap-1.5">
+                          <input
+                            value={trackingDrafts[o.id] ?? o.trackingNumber ?? ""}
+                            onChange={(e) =>
+                              setTrackingDrafts((prev) => ({ ...prev, [o.id]: e.target.value }))
+                            }
+                            placeholder="https://courier.com/track/..."
+                            className="flex-1 px-2.5 py-1.5 rounded-[6px] border border-[#F5D0D8] bg-[#FFF7F8] text-[11px]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateOrderStatus(
+                                o.id,
+                                o.status,
+                                trackingDrafts[o.id] ?? o.trackingNumber ?? ""
+                              )
+                            }
+                            className="px-3 py-1.5 rounded-[6px] bg-[#2B161C] text-white text-[11px] font-semibold cursor-pointer shrink-0"
+                          >
+                            Save
+                          </button>
+                        </div>
+                        {o.trackingNumber && (
+                          <a
+                            href={
+                              o.trackingNumber.startsWith("http")
+                                ? o.trackingNumber
+                                : `https://www.google.com/search?q=${encodeURIComponent(o.trackingNumber)}`
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B85D76] hover:underline"
+                          >
+                            <ExternalLink className="w-3 h-3" /> Open Tracking Link
+                          </a>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#FCE8EE]">
-                      <span className="text-[10px] uppercase tracking-wider text-[#8A626D]">
-                        Fulfillment
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => downloadOrderInvoice(o)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#FFF0F3] hover:bg-[#FFE0E6] text-[#2B161C] text-[11px] font-semibold cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" /> Invoice
+                      </button>
                       <select
                         value={o.status}
                         onChange={(e) => updateOrderStatus(o.id, e.target.value)}
@@ -790,99 +1204,6 @@ export function AdminDashboardClient({
                 ))}
               </div>
             )}
-          </div>
-        )}
-
-        {/* ================= USERS & PURCHASED LIST TAB ================= */}
-        {tab === "users" && (
-          <div className="space-y-4 mt-2">
-            <div className="bg-white border border-[#F5D0D8] rounded-[10px] p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-[10px] uppercase tracking-wider font-semibold text-[#B85D76]">
-                  REGISTERED CUSTOMERS
-                </p>
-                <p className="font-editorial text-2xl text-[#2B161C]">
-                  {initialUsers.length} Total Users
-                </p>
-              </div>
-              <p className="text-xs text-[#6D4C55]">
-                Showing registered accounts &amp; their complete purchased product lists
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {initialUsers.map((u) => {
-                const purchasedItems = u.orders.flatMap((o) => o.items);
-                const totalQty = purchasedItems.reduce((s, i) => s + i.quantity, 0);
-                const totalSpent = u.orders
-                  .filter((o) => o.status !== "Cancelled")
-                  .reduce((s, o) => s + o.total, 0);
-                return (
-                  <div
-                    key={u.id}
-                    className="bg-white border border-[#F5D0D8] rounded-[10px] p-5 space-y-3"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-[#FFF0F3] border border-[#F5D0D8] overflow-hidden flex items-center justify-center shrink-0">
-                          {u.avatar ? (
-                            <img src={u.avatar} alt={u.name} className="w-full h-full object-cover" />
-                          ) : (
-                            <Users className="w-4 h-4 text-[#B85D76]" />
-                          )}
-                        </div>
-                        <div>
-                          <p className="font-semibold text-sm text-[#2B161C]">{u.name}</p>
-                          <p className="text-[11px] text-[#6D4C55]">
-                            {u.email} {u.phone ? `• ${u.phone}` : ""}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="px-2 py-0.5 rounded-[10px] bg-[#FFF0F3] text-[#B85D76] text-[10px] font-semibold">
-                        {u.role}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 text-center bg-[#FFF7F8] rounded-[8px] p-2.5 border border-[#FCE8EE] text-xs">
-                      <div>
-                        <p className="text-[10px] text-[#8A626D]">Orders</p>
-                        <p className="font-bold text-[#2B161C]">{u.orders.length}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] text-[#8A626D]">Items</p>
-                        <p className="font-bold text-[#2B161C]">{totalQty}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] text-[#8A626D]">Spent</p>
-                        <p className="font-bold text-[#2B161C]">{formatINR(totalSpent)}</p>
-                      </div>
-                    </div>
-
-                    {purchasedItems.length > 0 ? (
-                      <div className="space-y-1">
-                        <p className="text-[10px] uppercase tracking-wider font-semibold text-[#B85D76]">
-                          Purchased Products
-                        </p>
-                        <ul className="space-y-1 text-xs text-[#543740]">
-                          {purchasedItems.slice(0, 6).map((item) => (
-                            <li key={item.id} className="flex justify-between gap-2">
-                              <span className="truncate">
-                                {item.name} ({item.size})
-                              </span>
-                              <span className="font-semibold text-[#B85D76] shrink-0">
-                                × {item.quantity}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-[#8A626D]">No purchases yet.</p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
           </div>
         )}
 
@@ -1163,6 +1484,214 @@ export function AdminDashboardClient({
         {/* ================= WEBSITE CMS TAB ================= */}
         {tab === "cms" && (
           <div className="space-y-6 mt-2">
+            {/* Shipping Charges Manager */}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const res = await fetch("/api/shipping-rates", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(shippingRates),
+                });
+                if (res.ok) showToast("Shipping charges updated live");
+              }}
+              className="bg-white border border-[#F5D0D8] rounded-[10px] p-5 space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-[#FCE8EE] pb-3">
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider font-semibold text-[#B85D76]">
+                    SHIPPING CHARGES (PIN-CODE ZONES)
+                  </p>
+                  <h2 className="font-editorial text-xl text-[#2B161C]">
+                    Regional Delivery Pricing
+                  </h2>
+                </div>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-[10px] bg-[#2B161C] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Save Shipping Rates
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="font-semibold block mb-1">Coimbatore Region (641xxx) — ₹</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={shippingRates.coimbatore}
+                    onChange={(e) =>
+                      setShippingRates({ ...shippingRates, coimbatore: Number(e.target.value) })
+                    }
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Other Districts in Tamil Nadu — ₹</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={shippingRates.tamilNadu}
+                    onChange={(e) =>
+                      setShippingRates({ ...shippingRates, tamilNadu: Number(e.target.value) })
+                    }
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Other States (India) — ₹</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={shippingRates.otherStates}
+                    onChange={(e) =>
+                      setShippingRates({ ...shippingRates, otherStates: Number(e.target.value) })
+                    }
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+              </div>
+            </form>
+
+            {/* Visual Page Manager — Clean Dynamic Properties Editor (No Live Preview) */}
+            <div className="bg-white border border-[#F5D0D8] rounded-[10px] p-5 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#FCE8EE] pb-3">
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider font-semibold text-[#B85D76]">
+                    VISUAL PAGE MANAGER
+                  </p>
+                  <h2 className="font-editorial text-xl text-[#2B161C]">
+                    Dynamic Page Properties &amp; Content
+                  </h2>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {DEFAULT_MANAGED_PAGES.map((pg) => (
+                    <button
+                      key={pg.key}
+                      type="button"
+                      onClick={() => handleSelectPage(pg.key)}
+                      className={`px-3 py-1.5 rounded-[8px] text-xs font-semibold cursor-pointer transition-colors ${
+                        selectedPageKey === pg.key
+                          ? "bg-[#2B161C] text-white"
+                          : "bg-[#FFF0F3] text-[#543740] border border-[#F5D0D8] hover:bg-[#FFE0E6]"
+                      }`}
+                    >
+                      {pg.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const saved = await vm.saveCmsItem({
+                    key: selectedPageKey,
+                    category: "PAGE",
+                    title: pageEditor.title,
+                    body: JSON.stringify({
+                      eyebrow: pageEditor.eyebrow,
+                      text: pageEditor.body,
+                      image: pageEditor.image,
+                    }),
+                    status: "PUBLISHED",
+                  });
+                  if (saved) showToast("Page properties updated live");
+                }}
+                className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs"
+              >
+                <div>
+                  <label className="font-semibold block mb-1">Eyebrow Caption</label>
+                  <input
+                    value={pageEditor.eyebrow}
+                    onChange={(e) => setPageEditor({ ...pageEditor, eyebrow: e.target.value })}
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Page Headline</label>
+                  <input
+                    required
+                    value={pageEditor.title}
+                    onChange={(e) => setPageEditor({ ...pageEditor, title: e.target.value })}
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="font-semibold block mb-1">Page Banner Image</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      value={pageEditor.image}
+                      onChange={(e) => setPageEditor({ ...pageEditor, image: e.target.value })}
+                      placeholder="/api/uploads/..."
+                      className="flex-1 px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                    />
+                    <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] bg-[#FFF0F3] hover:bg-[#FFE0E6] border border-[#F5D0D8] font-semibold cursor-pointer shrink-0">
+                      <Upload className="w-3.5 h-3.5" />
+                      {uploadingField === "page-banner" ? "..." : "Upload"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const url = await uploadImageFile(f, "page-banner");
+                          if (url) setPageEditor((p) => ({ ...p, image: url }));
+                        }}
+                      />
+                    </label>
+                    {pageEditor.image && (
+                      <button
+                        type="button"
+                        onClick={() => setPageEditor((p) => ({ ...p, image: "" }))}
+                        className="p-2 rounded-[6px] bg-red-50 text-red-600 cursor-pointer"
+                        title="Remove image"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="font-semibold block mb-1">Page Content &amp; Sections</label>
+                  <textarea
+                    rows={5}
+                    value={pageEditor.body}
+                    onChange={(e) => setPageEditor({ ...pageEditor, body: e.target.value })}
+                    className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8]"
+                  />
+                </div>
+                <div className="md:col-span-2 flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={vm.busy}
+                    className="px-5 py-2.5 rounded-[10px] bg-[#2B161C] text-white font-semibold cursor-pointer"
+                  >
+                    Save &amp; Publish Page
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const def = DEFAULT_MANAGED_PAGES.find((p) => p.key === selectedPageKey);
+                      if (def) {
+                        setPageEditor({
+                          eyebrow: def.eyebrow,
+                          title: def.title,
+                          body: def.body,
+                          image: def.image,
+                        });
+                        showToast("Reset to default content");
+                      }
+                    }}
+                    className="px-4 py-2.5 rounded-[10px] bg-[#FFF0F3] text-[#2B161C] font-semibold cursor-pointer"
+                  >
+                    Reset Default
+                  </button>
+                </div>
+              </form>
+            </div>
+
             {/* Dedicated Footer & Contact Management Panel */}
             <form
               onSubmit={async (e) => {
@@ -1248,93 +1777,6 @@ export function AdminDashboardClient({
               </div>
             </form>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const saved = await vm.saveCmsItem(newCms);
-                if (saved) {
-                  showToast("CMS content saved");
-                  setNewCms({ key: "", category: "BRAND", title: "", body: "", status: "PUBLISHED" });
-                }
-              }}
-              className="lg:col-span-4 bg-white border border-[#F5D0D8] rounded-[10px] p-5 space-y-3 h-fit"
-            >
-              <h2 className="font-editorial text-xl">Add / Update CMS Block</h2>
-              <input
-                required
-                value={newCms.key}
-                onChange={(e) => setNewCms({ ...newCms, key: e.target.value })}
-                placeholder="Unique Key (e.g. ritual_headline)"
-                className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
-              />
-              <select
-                value={newCms.category}
-                onChange={(e) => setNewCms({ ...newCms, category: e.target.value })}
-                className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
-              >
-                <option value="BRAND">Brand Copy</option>
-                <option value="RITUAL">Ritual / Routine Block</option>
-                <option value="CATEGORY">Category Description</option>
-                <option value="POLICY">Policy</option>
-                <option value="FOOTER">Footer &amp; Contact</option>
-              </select>
-              <input
-                required
-                value={newCms.title}
-                onChange={(e) => setNewCms({ ...newCms, title: e.target.value })}
-                placeholder="Block Title *"
-                className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
-              />
-              <textarea
-                required
-                rows={4}
-                value={newCms.body}
-                onChange={(e) => setNewCms({ ...newCms, body: e.target.value })}
-                placeholder="Content body *"
-                className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
-              />
-              <button
-                type="submit"
-                disabled={vm.busy}
-                className="w-full py-2.5 rounded-[10px] bg-[#2B161C] text-white text-xs font-semibold cursor-pointer"
-              >
-                Publish CMS Block
-              </button>
-            </form>
-
-            <div className="lg:col-span-8 space-y-3">
-              {vm.cmsItems.map((c) => (
-                <div
-                  key={c.id}
-                  className="bg-white border border-[#F5D0D8] rounded-[10px] p-4 flex items-start justify-between gap-4"
-                >
-                  <div>
-                    <span className="px-2 py-0.5 rounded-[10px] bg-[#FFF0F3] text-[#B85D76] text-[10px] font-semibold">
-                      {c.category} • {c.key}
-                    </span>
-                    <h3 className="font-semibold text-sm mt-1">{c.title}</h3>
-                    <p className="text-xs text-[#6D4C55] mt-1 whitespace-pre-line">{c.body}</p>
-                    <p className="text-[10px] text-[#8A626D] mt-2">
-                      Status: {c.status} • By {c.updatedBy || "admin"}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (confirm("Delete this CMS block?")) {
-                        await vm.deleteCmsItem(c.id);
-                        showToast("CMS block deleted");
-                      }
-                    }}
-                    className="p-2 rounded-[6px] bg-red-50 text-red-600 cursor-pointer shrink-0"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
           </div>
         )}
 
@@ -1508,6 +1950,8 @@ export function AdminDashboardClient({
                       discountType: "PERCENT",
                       discountValue: 10,
                       minOrderValue: 799,
+                      targetScope: "ALL",
+                      targetValue: "",
                       usageLimit: 100,
                       expiresAt: "",
                     });
@@ -1523,6 +1967,54 @@ export function AdminDashboardClient({
                   placeholder="Code (e.g. GLOW20) *"
                   className="w-full px-3 py-2 rounded-[6px] border border-[#F5D0D8] text-xs uppercase"
                 />
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={newCoupon.targetScope}
+                    onChange={(e) =>
+                      setNewCoupon({ ...newCoupon, targetScope: e.target.value, targetValue: "" })
+                    }
+                    className="px-2.5 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
+                  >
+                    <option value="ALL">Apply to: All Products</option>
+                    <option value="CATEGORY">Apply to: Specific Category</option>
+                    <option value="PRODUCT">Apply to: Specific Product</option>
+                  </select>
+                  {newCoupon.targetScope === "CATEGORY" ? (
+                    <select
+                      value={newCoupon.targetValue}
+                      onChange={(e) => setNewCoupon({ ...newCoupon, targetValue: e.target.value })}
+                      className="px-2.5 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
+                    >
+                      <option value="">Select Category</option>
+                      <option value="Skincare">Skincare</option>
+                      <option value="Hair Care">Hair Care</option>
+                      <option value="Body Care">Body Care</option>
+                      <option value="Lip & Wellness">Lip &amp; Wellness</option>
+                      <option value="Face Care Combos">Face Care Combos</option>
+                      <option value="Hair Care Combos">Hair Care Combos</option>
+                    </select>
+                  ) : newCoupon.targetScope === "PRODUCT" ? (
+                    <select
+                      value={newCoupon.targetValue}
+                      onChange={(e) => setNewCoupon({ ...newCoupon, targetValue: e.target.value })}
+                      className="px-2.5 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
+                    >
+                      <option value="">Select Product</option>
+                      {vm.products.map((p) => (
+                        <option key={p.id} value={p.name}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      value={newCoupon.description}
+                      onChange={(e) => setNewCoupon({ ...newCoupon, description: e.target.value })}
+                      placeholder="Short note (optional)"
+                      className="px-2.5 py-2 rounded-[6px] border border-[#F5D0D8] text-xs"
+                    />
+                  )}
+                </div>
                 <div className="grid grid-cols-3 gap-2">
                   <select
                     value={newCoupon.discountType}

@@ -6,6 +6,7 @@ import { CheckCircle2, Lock, Truck, Smartphone, ArrowRight } from "lucide-react"
 import { useStore } from "@/context/StoreContext";
 import { CartModel } from "@/models/CartModel";
 import { formatINR } from "@/lib/types";
+import { downloadOrderInvoice } from "@/lib/invoice";
 
 const INDIAN_STATES = [
   "Andhra Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Delhi", "Goa",
@@ -100,13 +101,32 @@ export default function CheckoutPage() {
           <div className="flex flex-wrap justify-center gap-3 pt-4">
             <Link
               href={`/track-order?order=${encodeURIComponent(confirmedOrder.orderNumber)}`}
-              className="px-6 py-3 rounded-full bg-[#2B161C] text-[#FFF7F8] text-xs font-semibold hover:bg-[#4A2530] inline-flex items-center gap-2"
+              className="px-6 py-3 rounded-[10px] bg-[#2B161C] text-[#FFF7F8] text-xs font-semibold hover:bg-[#4A2530] inline-flex items-center gap-2"
             >
               Track Your Order <ArrowRight className="w-4 h-4" />
             </Link>
+            <button
+              type="button"
+              onClick={() =>
+                downloadOrderInvoice({
+                  orderNumber: confirmedOrder.orderNumber,
+                  customerName: form.customerName,
+                  customerPhone: form.customerPhone,
+                  city: form.city,
+                  state: form.state,
+                  pinCode: form.pinCode,
+                  status: "Pending",
+                  total: confirmedOrder.total,
+                  items: [],
+                })
+              }
+              className="px-6 py-3 rounded-[10px] bg-white border border-[#EBBAC6] text-[#2B161C] text-xs font-semibold hover:bg-[#FFF0F3] cursor-pointer"
+            >
+              Download Invoice
+            </button>
             <Link
               href="/collections"
-              className="px-6 py-3 rounded-full border border-[#EBBAC6] text-xs font-semibold hover:bg-white"
+              className="px-6 py-3 rounded-[10px] border border-[#EBBAC6] text-xs font-semibold hover:bg-white"
             >
               Continue Shopping
             </Link>

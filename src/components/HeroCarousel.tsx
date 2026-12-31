@@ -68,18 +68,18 @@ export function HeroCarousel({ cmsSlides }: { cmsSlides?: HeroSlide[] }) {
                   : "opacity-0 z-0 pointer-events-none"
               }`}
             >
-              {/* Full-bleed Studio Banner with Subtle Parallax Drift (bleed top to prevent gap) */}
+              {/* Full-bleed Studio Banner with Mobile-Safe Non-Cropping Framing */}
               <div
                 ref={isActive ? parallaxRef : undefined}
-                className="absolute -top-24 inset-x-0 bottom-0 overflow-hidden will-change-transform"
+                className="absolute -top-12 sm:-top-24 inset-x-0 bottom-0 overflow-hidden will-change-transform bg-[#F3E7DC]"
               >
                 <AnimatedImage
                   src={slide.image}
                   alt={`${slide.headlineLine1} ${slide.headlineLine2}`}
                   priority={idx === 0}
                   containerClassName="w-full h-full"
-                  className={`w-full h-full object-cover ${slide.objectPosition} transition-transform duration-[6500ms] ease-out ${
-                    isActive ? "scale-105" : "scale-100"
+                  className={`w-full h-full object-contain sm:object-cover object-right sm:${slide.objectPosition} transition-transform duration-[6500ms] ease-out ${
+                    isActive ? "sm:scale-105" : "scale-100"
                   }`}
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#F3E7DC]/92 via-[#F3E7DC]/55 to-transparent lg:from-[#F3E7DC]/45 lg:via-transparent lg:to-transparent" />

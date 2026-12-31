@@ -73,6 +73,13 @@ function safeParse<T>(json: string | null | undefined, fallback: T): T {
   }
 }
 
+function normalizePieceSet(str: string): string {
+  return str
+    .replace(/-Piece Set/gi, " ITEMS")
+    .replace(/Piece Set/gi, "ITEMS")
+    .replace(/\bitems\b/g, "ITEMS");
+}
+
 export function serializeProduct(p: PrismaProduct): ProductDTO {
   const discountPercent =
     p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
@@ -85,13 +92,28 @@ export function serializeProduct(p: PrismaProduct): ProductDTO {
     validVariants.length > 0
       ? validVariants.map((v) => ({
           ...v,
-          label: v.label?.trim() || v.size.trim(),
-          size: v.size.trim(),
+          label: normalizePieceSet(v.label?.trim() || v.size.trim()),
+          size: normalizePieceSet(v.size.trim()),
           price: Number(v.price),
           mrp: Math.max(Number(v.price), Number(v.mrp) || Number(v.price)),
           stock: v.stock !== undefined ? Number(v.stock) : p.stock,
         }))
-      : [{ label: p.size, price: p.price, mrp: p.mrp, size: p.size, stock: p.stock }];
+      : [
+          {
+            label: normalizePieceSet(p.size),
+            price: p.price,
+            mrp: p.mrp,
+            size: normalizePieceSet(p.size),
+            stock: p.stock,
+          },
+        ];
+
+  const primaryPrice = safeVariants[0]?.price ?? p.price;
+  const primaryMrp = Math.max(primaryPrice, safeVariants[0]?.mrp ?? p.mrp);
+  const syncedDiscountPercent =
+    primaryMrp > primaryPrice
+      ? Math.round(((primaryMrp - primaryPrice) / primaryMrp) * 100)
+      : discountPercent;
 
   return {
     id: p.id,
@@ -100,16 +122,16 @@ export function serializeProduct(p: PrismaProduct): ProductDTO {
     subtitle: p.subtitle,
     category: p.category,
     subCategory: p.subCategory,
-    size: p.size,
+    size: normalizePieceSet(safeVariants[0]?.size || p.size),
     variants: safeVariants,
-    price: p.price,
-    mrp: p.mrp,
+    price: primaryPrice,
+    mrp: primaryMrp,
     discountType: p.discountType === "FIXED" ? "FIXED" : "PERCENT",
     discountValue: p.discountValue ?? 0,
     discountActive: Boolean(p.discountActive),
     discountStart: p.discountStart ? p.discountStart.toISOString() : null,
     discountEnd: p.discountEnd ? p.discountEnd.toISOString() : null,
-    discountPercent,
+    discountPercent: syncedDiscountPercent,
     rating: p.rating,
     reviewCount: p.reviewCount,
     stock: p.stock,

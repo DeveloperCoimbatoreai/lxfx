@@ -7,6 +7,7 @@ import { CartDrawer } from "./CartDrawer";
 import { SearchDrawer } from "./SearchDrawer";
 import { QuickViewModal } from "./QuickViewModal";
 import { CosmeticDoodlesBg } from "./CosmeticDoodlesBg";
+import { StudioFloatingButton } from "./StudioFloatingButton";
 import { useStore } from "@/context/StoreContext";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
@@ -18,6 +19,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       <Navbar />
       <main className="flex-1 relative z-10">{children}</main>
       <Footer />
+      <StudioFloatingButton />
       <CartDrawer />
       <SearchDrawer />
       <QuickViewModal />

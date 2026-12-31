@@ -8,7 +8,6 @@ import { AnimatedImage } from "@/components/AnimatedImage";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { BentoBestSellers } from "@/components/BentoBestSellers";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { StudioFloatingButton } from "@/components/StudioFloatingButton";
 import { ShopByProblem } from "@/components/ShopByProblem";
 
 export const revalidate = 120;
@@ -259,9 +258,6 @@ export default async function HomePage() {
         </div>
         </div>
       </section>
-
-      {/* Bottom-Trailing Floating AI Studio Glow Trigger */}
-      <StudioFloatingButton />
     </div>
   );
 }

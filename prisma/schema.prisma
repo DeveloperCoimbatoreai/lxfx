@@ -183,6 +183,8 @@ model Coupon {
   discountType  String    @default("PERCENT") // "PERCENT" | "FIXED"
   discountValue Int       @default(10)
   minOrderValue Int       @default(0)
+  targetScope   String    @default("ALL")     // "ALL" | "CATEGORY" | "PRODUCT"
+  targetValue   String?
   usageLimit    Int?
   usedCount     Int       @default(0)
   expiresAt     DateTime?

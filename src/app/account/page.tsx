@@ -17,10 +17,13 @@ import {
   Trash2,
   Check,
   ShoppingBag,
+  Download,
+  ExternalLink,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { formatINR } from "@/lib/types";
 import { getCached, setCached, invalidateCached } from "@/lib/clientCache";
+import { downloadOrderInvoice, formatItemSize } from "@/lib/invoice";
 
 function resolveUploadUrl(url?: string | null) {
   if (!url) return "";
@@ -44,6 +47,7 @@ interface AccountOrder {
   orderNumber: string;
   status: string;
   total: number;
+  trackingNumber?: string | null;
   createdAt: string;
   items: { id: string; name: string; size: string; price: number; quantity: number }[];
 }
@@ -466,24 +470,52 @@ export default function AccountPage() {
                         })}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <span className="px-2.5 py-1 rounded-[10px] bg-[#FFF0F3] text-[#B85D76] text-[11px] font-semibold">
                         {o.status}
                       </span>
                       <span className="font-semibold text-sm">{formatINR(o.total)}</span>
-                      <Link
-                        href={`/track-order?order=${encodeURIComponent(o.orderNumber)}`}
-                        className="text-xs font-semibold text-[#B85D76] hover:underline"
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadOrderInvoice({
+                            ...o,
+                            customerName: profile?.name || user.name,
+                            customerPhone: profile?.phone || undefined,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-[#FFF0F3] hover:bg-[#FFE0E6] text-[11px] font-semibold text-[#2B161C] cursor-pointer"
                       >
-                        Track →
-                      </Link>
+                        <Download className="w-3 h-3" /> Invoice
+                      </button>
+                      {o.trackingNumber ? (
+                        <a
+                          href={
+                            o.trackingNumber.startsWith("http")
+                              ? o.trackingNumber
+                              : `https://www.google.com/search?q=${encodeURIComponent(o.trackingNumber)}`
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#B85D76] hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" /> Track via Courier
+                        </a>
+                      ) : (
+                        <Link
+                          href={`/track-order?order=${encodeURIComponent(o.orderNumber)}`}
+                          className="text-xs font-semibold text-[#B85D76] hover:underline"
+                        >
+                          Track →
+                        </Link>
+                      )}
                     </div>
                   </div>
                   <div className="space-y-1">
                     {o.items.map((item) => (
                       <div key={item.id} className="flex justify-between text-xs text-[#543740]">
                         <span>
-                          {item.name} ({item.size}) × {item.quantity}
+                          {item.name} ({formatItemSize(item.size)}) × {item.quantity}
                         </span>
                         <span className="font-medium">{formatINR(item.price * item.quantity)}</span>
                       </div>

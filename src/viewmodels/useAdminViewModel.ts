@@ -55,6 +55,8 @@ export interface CouponDTO {
   discountType: string;
   discountValue: number;
   minOrderValue: number;
+  targetScope?: string;
+  targetValue?: string | null;
   usageLimit: number | null;
   usedCount: number;
   expiresAt: string | null;
